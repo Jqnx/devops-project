@@ -1,0 +1,12 @@
+---
+base_packages:
+  - ufw
+  - fail2ban
+  - unattended-upgrades
+  - apt-listchanges
+  - ca-certificates
+  - curl
+  - gnupg
+  - rsync
+  - restic
+  - htop

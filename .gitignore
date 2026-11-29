@@ -1,2 +1,5 @@
 .env*
 !.env.example
+
+# externe Ansible-rol: gepind in ansible/requirements.yml
+ansible/roles/geerlingguy.*/

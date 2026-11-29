@@ -1,0 +1,55 @@
+---
+- name: Bootstrap the Oracle A1 host
+  hosts: a1
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Fail early if the placeholder address is still in place
+      ansible.builtin.assert:
+        that:
+          - ansible_host != 'REPLACE_ME'
+        fail_msg: >-
+          Replace REPLACE_ME with the reserved public IPv4 address in
+          inventory/hosts.yml before running this playbook.
+        quiet: true
+
+  roles:
+    - role: bootstrap
+    - role: geerlingguy.docker
+
+  post_tasks:
+    - name: Create the shared proxy network
+      ansible.builtin.command:
+        argv: [docker, network, create, "{{ proxy_network }}"]
+      register: net
+      changed_when: net.rc == 0
+      failed_when: net.rc != 0 and 'already exists' not in net.stderr
+
+    - name: Read the Docker server version
+      ansible.builtin.command:
+        argv:
+          [
+            docker,
+            version,
+            --format,
+            "{{ '{{' }}.Server.Version{{ '}}' }} ({{ '{{' }}.Server.Arch{{ '}}' }})",
+          ]
+      register: dv
+      changed_when: false
+
+    - name: Report where the recovery password was written
+      ansible.builtin.debug:
+        msg:
+          - "A recovery password was generated for {{ admin_user }}."
+          - "Path on this machine: {{ admin_recovery_password_file }}"
+          - "Move it into your password manager now: it is not printed, and later runs will not regenerate it."
+      when: admin_account is changed
+
+    - name: Report the result
+      ansible.builtin.debug:
+        msg:
+          - "Docker server: {{ dv.stdout }}"
+          - "Network '{{ proxy_network }}': {{ 'created' if net.changed else 'already present' }}"
+          - "SSH now listens on {{ ssh_port }}."
+          - "Log in again as {{ admin_user }} before the docker group takes effect."

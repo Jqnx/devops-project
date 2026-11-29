@@ -1,0 +1,33 @@
+---
+# --- Host ---
+# One clock for host, containers, Postgres and the Oracle console. No DST edge cases.
+# Local time is a shell concern: `export TZ=Europe/Brussels`.
+timezone: UTC
+admin_user: deploy
+admin_ssh_public_key_file: "{{ lookup('env', 'HOME') }}/.ssh/oracle_a1.pub"
+
+# Also open 2223 in the OCI Security List.
+ssh_port: 2223
+
+# Open on purpose: the admin IP changes at home and differs at school. Mitigated by
+# key-only auth, MaxAuthTries 3 and fail2ban. Recovery: see README.
+ssh_allowed_cidrs:
+  - "0.0.0.0/0"
+
+# Serial-console only. Written on the controller with mode 0600, never in the repo.
+admin_recovery_password_file: "{{ lookup('env', 'HOME') }}/.ansible/secrets/{{ inventory_hostname }}-{{ admin_user }}-recovery.txt"
+
+# --- Project ---
+app_dir: /srv/devops
+proxy_network: proxy
+
+# --- Docker (geerlingguy.docker) ---
+docker_users:
+  - "{{ admin_user }}"
+docker_install_compose_plugin: true
+docker_daemon_options:
+  log-driver: json-file
+  log-opts:
+    max-size: "10m"
+    max-file: "3"
+  live-restore: true

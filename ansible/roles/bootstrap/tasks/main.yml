@@ -1,0 +1,153 @@
+---
+- name: Refresh the package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Apply safe upgrades
+  ansible.builtin.apt:
+    upgrade: safe
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+
+# Pinned, not inherited.
+- name: Pin the system timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+# Generated once and cached on the controller, so re-runs reuse it.
+- name: Load or generate the recovery password
+  ansible.builtin.set_fact:
+    admin_recovery_password: "{{ lookup('ansible.builtin.password', admin_recovery_password_file ~ ' length=24 chars=ascii_letters,digits') }}"
+  no_log: true
+
+- name: Create the administrative account
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+    password: "{{ admin_recovery_password | password_hash('sha512') }}"
+    # on_create: avoid rewriting the hash (and reporting a change) on every run.
+    update_password: on_create
+    state: present
+  register: admin_account
+  no_log: true
+
+- name: Ensure the .ssh directory exists for the administrative account
+  ansible.builtin.file:
+    path: "/home/{{ admin_user }}/.ssh"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0700"
+
+# Explicit path so this also works in check mode, where the account does not exist yet.
+- name: Install the administrator's SSH key
+  ansible.builtin.authorized_key:
+    user: "{{ admin_user }}"
+    path: "/home/{{ admin_user }}/.ssh/authorized_keys"
+    manage_dir: false
+    key: "{{ lookup('file', admin_ssh_public_key_file) }}"
+    state: present
+
+- name: Grant passwordless sudo to the administrator
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ admin_user }}"
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+# 00-: sshd takes the first value found; cloud images ship 50-cloud-init.conf.
+- name: Apply SSH hardening as a drop-in
+  ansible.builtin.template:
+    src: 00-ansible-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-ansible-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Validate the sshd configuration
+
+- name: Read the effective sshd configuration
+  ansible.builtin.command: sshd -T
+  register: sshd_effective
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Verify the hardening actually took effect
+  ansible.builtin.assert:
+    that:
+      - "'port ' ~ ssh_port in sshd_effective.stdout"
+      - "'passwordauthentication no' in sshd_effective.stdout"
+    fail_msg: >-
+      The effective sshd configuration does not match the hardening drop-in.
+      Check for a conflicting file in /etc/ssh/sshd_config.d/ that sorts earlier.
+    quiet: true
+  when: not ansible_check_mode
+
+- name: Enable unattended security upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure fail2ban
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Set the default incoming ufw policy to deny
+  community.general.ufw:
+    policy: deny
+    direction: incoming
+
+- name: Set the default outgoing ufw policy to allow
+  community.general.ufw:
+    policy: allow
+    direction: outgoing
+
+- name: Allow SSH on the configured port
+  community.general.ufw:
+    rule: allow
+    port: "{{ ssh_port }}"
+    proto: tcp
+    from_ip: "{{ item }}"
+  loop: "{{ ssh_allowed_cidrs }}"
+
+- name: Allow HTTP and HTTPS
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop:
+    - 80
+    - 443
+
+# Rules first, then enable. Never the other way around.
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled
+
+- name: Create the application directory
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
