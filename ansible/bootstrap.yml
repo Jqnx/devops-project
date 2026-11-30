@@ -46,6 +46,33 @@
           - "Move it into your password manager now: it is not printed, and later runs will not regenerate it."
       when: admin_account is changed
 
+    - name: Check whether the upgrades require a reboot
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_marker
+
+    # Guarded on the port: sshd moves to ssh_port during this run, so on a run started
+    # with `-e ansible_port=22` the module would reconnect on a port that no longer
+    # listens and block for the full timeout.
+    - name: Reboot to activate the new kernel
+      ansible.builtin.reboot:
+        msg: "Reboot by the Ansible bootstrap"
+        reboot_timeout: 600
+        connect_timeout: 20
+      when:
+        - reboot_marker.stat.exists
+        - ansible_port | default(22) | int == ssh_port | int
+
+    - name: Explain a skipped reboot
+      ansible.builtin.debug:
+        msg: >-
+          Reboot skipped: SSH moved to port {{ ssh_port }} during this run, so Ansible
+          cannot reconnect on the port it started with. Re-run without
+          `-e ansible_port` to reboot.
+      when:
+        - reboot_marker.stat.exists
+        - ansible_port | default(22) | int != ssh_port | int
+
     - name: Report the result
       ansible.builtin.debug:
         msg:
