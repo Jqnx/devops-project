@@ -1,0 +1,63 @@
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  level: INFO
+  format: common
+
+accessLog:
+  format: common
+
+api:
+  dashboard: false
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      aliasHeadersStrategy: delete
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":443"
+    http:
+      # Traefik sets X-authentik-* headers via forwardAuth. A client could send
+      # X_Authentik_Username instead and have a CGI/WSGI backend read it as the dotted
+      # form. 'delete' strips such aliases; 'reject' returns 400 instead.
+      aliasHeadersStrategy: delete
+      tls:
+        certResolver: le
+        domains:
+          - main: "devops.vanlook.be"
+            sans:
+              - "*.devops.vanlook.be"
+  internal:
+    address: ":8081"
+    http:
+      aliasHeadersStrategy: delete
+
+certificatesResolvers:
+  le:
+    acme:
+      storage: /acme/acme.json
+      dnsChallenge:
+        provider: cloudflare
+        resolvers:
+          - "1.1.1.1:53"
+          - "8.8.8.8:53"
+        # If Cloudflare propagation is slow on your zone, add:
+        #   propagation: {delayBeforeChecks: 30}
+
+providers:
+  docker:
+    endpoint: "tcp://socket-proxy:2375"
+    exposedByDefault: false
+    network: proxy
+    watch: true
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true

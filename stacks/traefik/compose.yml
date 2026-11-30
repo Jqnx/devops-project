@@ -1,0 +1,55 @@
+services:
+  traefik:
+    image: traefik:v3.8.0
+    container_name: traefik
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:?set CF_DNS_API_TOKEN in .env}
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      TRAEFIK_CERTIFICATESRESOLVERS_LE_ACME_CASERVER: ${ACME_CA_SERVER:-https://acme-staging-v02.api.letsencrypt.org/directory}
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./dynamic:/etc/traefik/dynamic:ro
+      - acme:/acme
+    networks:
+      - proxy
+      - socket
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:3.4
+    container_name: socket-proxy
+    restart: unless-stopped
+    environment:
+      # Read-only subset. POST stays off, so nothing can write through this proxy.
+      CONTAINERS: 1
+      NETWORKS: 1
+      INFO: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - socket
+    security_opt:
+      - no-new-privileges:true
+    privileged: true
+
+networks:
+  proxy:
+    external: true
+  socket:
+    internal: true
+
+volumes:
+  acme:
