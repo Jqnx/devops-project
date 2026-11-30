@@ -9,4 +9,5 @@ base_packages:
   - gnupg
   - rsync
   - restic
+  - tree
   - htop
