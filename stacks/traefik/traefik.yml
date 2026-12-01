@@ -32,9 +32,9 @@ entryPoints:
       tls:
         certResolver: le
         domains:
-          - main: "devops.vanlook.be"
+          - main: "vanlook.dev"
             sans:
-              - "*.devops.vanlook.be"
+              - "*.vanlook.dev"
   internal:
     address: ":8081"
     http:
@@ -43,7 +43,7 @@ entryPoints:
 certificatesResolvers:
   le:
     acme:
-      email: "devops@vanlook.be"
+      email: "devops@vanlook.dev"
       storage: /acme/acme.json
       caServer: https://acme-staging-v02.api.letsencrypt.org/directory
       # caServer: https://acme-v02.api.letsencrypt.org/directory
