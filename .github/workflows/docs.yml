@@ -43,4 +43,6 @@ jobs:
           context: .
           platforms: linux/arm64
           push: true
-          tags: ghcr.io/jqnx/devops-docs:${{ github.sha }}
+          tags: |
+            ghcr.io/jqnx/devops-docs:${{ github.sha }}
+            ghcr.io/jqnx/devops-docs:latest
