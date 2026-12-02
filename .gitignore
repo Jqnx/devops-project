@@ -1,5 +1,13 @@
 .env*
 !.env.example
 
-# externe Ansible-rol: gepind in ansible/requirements.yml
+# external Ansible role
 ansible/roles/geerlingguy.*/
+
+# Python / uv
+.venv/
+__pycache__/
+
+# Zensical build output and cache
+site/
+.cache/
