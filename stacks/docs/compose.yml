@@ -1,0 +1,29 @@
+services:
+  docs:
+    image: ghcr.io/jqnx/devops-docs:${TAG:-local}
+    container_name: docs
+    restart: unless-stopped
+    networks:
+      - proxy
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.docs.rule=Host(`docs.vanlook.dev`)
+      - traefik.http.routers.docs.entrypoints=websecure
+      - traefik.http.routers.docs.middlewares=security-headers@file,ratelimit@file
+      - traefik.http.services.docs.loadbalancer.server.port=80
+
+networks:
+  proxy:
+    external: true
