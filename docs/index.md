@@ -1,174 +1,42 @@
----
-icon: lucide/rocket
----
+# DevOps-setup
 
-# Get started
+Deze site beschrijft de setup die ik voor het DevOps-project gebouwd heb: welke diensten
+er draaien, hoe verkeer binnenkomt, hoe er geback-upt wordt en waarom elke keuze zo
+gemaakt is.
 
-For full documentation visit [zensical.org](https://zensical.org/docs/).
+Alles draait op één Oracle Cloud VM die ik zelf beheer. Er is geen managed dienst in het
+pad: reverse proxy, authenticatie, database en back-ups zijn allemaal dingen die ik zelf
+opzet en onderhoud.
 
-## Commands
+## Wat er draait
 
-* [`zensical new`][new] - Create a new project
-* [`zensical serve`][serve] - Start local web server
-* [`zensical build`][build] - Build your site
+| Dienst | Waar | Functie |
+|---|---|---|
+| Deze pagina | `docs.vanlook.dev` | Toelichting, statisch gebouwd uit Markdown |
+| Authentik | `auth.vanlook.dev` | Single sign-on voor alle andere diensten |
+| Eigen app | `app.vanlook.dev` | Zelfgeschreven webhook-relay met eigen database |
+| ntfy | `ntfy.vanlook.dev` | Meldingen van back-ups en deployments |
+| Gatus | `status.vanlook.dev` | Publieke statuspagina, monitors als code |
 
-  [new]: https://zensical.org/docs/usage/new/
-  [serve]: https://zensical.org/docs/usage/preview/
-  [build]: https://zensical.org/docs/usage/build/
+## Hoe verkeer binnenkomt
 
-## Examples
-
-### Admonitions
-
-> Go to [documentation](https://zensical.org/docs/authoring/admonitions/)
-
-!!! note
-
-    This is a **note** admonition. Use it to provide helpful information.
-
-!!! warning
-
-    This is a **warning** admonition. Be careful!
-
-### Details
-
-> Go to [documentation](https://zensical.org/docs/authoring/admonitions/#collapsible-blocks)
-
-??? info "Click to expand for more info"
-
-    This content is hidden until you click to expand it.
-    Great for FAQs or long explanations.
-
-## Code Blocks
-
-> Go to [documentation](https://zensical.org/docs/authoring/code-blocks/)
-
-``` python hl_lines="2" title="Code blocks"
-def greet(name):
-    print(f"Hello, {name}!")  # (1)!
-
-
-greet("Python")
+```mermaid
+flowchart TB
+    B(["Browser"]) -->|"HTTPS 443"| CF["Cloudflare DNS<br/>*.vanlook.dev"]
+    CF --> TR["Traefik<br/>TLS · rate limit · security headers"]
+    TR -->|"forward-auth"| AU["auth.vanlook.dev<br/>Authentik"]
+    TR --> DOCS["docs.vanlook.dev"]
+    TR --> APP["app.vanlook.dev"]
+    TR --> NTFY["ntfy.vanlook.dev"]
+    TR --> ST["status.vanlook.dev"]
 ```
 
-1.  > Go to [documentation](https://zensical.org/docs/authoring/code-blocks/#code-annotations)
+Traefik termineert TLS met een Let's Encrypt-certificaat voor `vanlook.dev` en
+`*.vanlook.dev`. Elke dienst behalve de statuspagina zit achter Authentik; de
+statuspagina is bewust publiek.
 
-    Code annotations allow to attach notes to lines of code.
+## Verder lezen
 
-Code can also be highlighted inline: `#!python print("Hello, Python!")`.
-
-## Content tabs
-
-> Go to [documentation](https://zensical.org/docs/authoring/content-tabs/)
-
-=== "Python"
-
-    ``` python
-    print("Hello from Python!")
-    ```
-
-=== "Rust"
-
-    ``` rs
-    println!("Hello from Rust!");
-    ```
-
-## Diagrams
-
-> Go to [documentation](https://zensical.org/docs/authoring/diagrams/)
-
-``` mermaid
-graph LR
-  A[Start] --> B{Error?};
-  B -->|Yes| C[Hmm...];
-  C --> D[Debug];
-  D --> B;
-  B ---->|No| E[Yay!];
-```
-
-## Footnotes
-
-> Go to [documentation](https://zensical.org/docs/authoring/footnotes/)
-
-Here's a sentence with a footnote.[^1]
-
-Hover it, to see a tooltip.
-
-[^1]: This is the footnote.
-
-
-## Formatting
-
-> Go to [documentation](https://zensical.org/docs/authoring/formatting/)
-
-- ==This was marked (highlight)==
-- ^^This was inserted (underline)^^
-- ~~This was deleted (strikethrough)~~
-- H~2~O
-- A^T^A
-- ++ctrl+alt+del++
-
-## Icons, Emojis
-
-> Go to [documentation](https://zensical.org/docs/authoring/icons-emojis/)
-
-* :sparkles: `:sparkles:`
-* :rocket: `:rocket:`
-* :tada: `:tada:`
-* :memo: `:memo:`
-* :eyes: `:eyes:`
-
-## Maths
-
-> Go to [documentation](https://zensical.org/docs/authoring/math/)
-
-$$
-\cos x=\sum_{k=0}^{\infty}\frac{(-1)^k}{(2k)!}x^{2k}
-$$
-
-!!! warning "Needs configuration"
-    Note that MathJax is included via a `script` tag on this page and is not
-    configured in the generated default configuration to avoid including it
-    in a pages that do not need it. See the documentation for details on how
-    to configure it on all your pages if they are more Maths-heavy than these
-    simple starter pages.
-
-<script id="MathJax-script" src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
-<script>
-  window.MathJax = {
-    tex: {
-      inlineMath: [["\\(", "\\)"]],
-      displayMath: [["\\[", "\\]"]],
-      processEscapes: true,
-      processEnvironments: true
-    },
-    options: {
-      ignoreHtmlClass: ".*|",
-      processHtmlClass: "arithmatex"
-    }
-  };
-
-  document$.subscribe(() => {
-    MathJax.startup.output.clearCache()
-    MathJax.typesetClear()
-    MathJax.texReset()
-    MathJax.typesetPromise()
-  })
-</script>
-
-## Task Lists
-
-> Go to [documentation](https://zensical.org/docs/authoring/lists/#using-task-lists)
-
-* [x] Install Zensical
-* [x] Configure `zensical.toml`
-* [x] Write amazing documentation
-* [ ] Deploy anywhere
-
-## Tooltips
-
-> Go to [documentation](https://zensical.org/docs/authoring/tooltips/)
-
-[Hover me][example]
-
-  [example]: https://example.com "I'm a tooltip!"
+- [Architectuur](architectuur.md) — netwerken, poorten en wat waar aan hangt
+- [Back-ups](backup.md) — wat er geback-upt wordt en hoe dat gecontroleerd wordt
+- [Wijzigingen](changes.md) — wat je moet aanpassen voor de meest voorkomende ingrepen
