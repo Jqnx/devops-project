@@ -24,9 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e
 
-      # Same renderer as on a laptop: versions come from uv.lock.
       - run: uv sync --frozen
       - run: uv run zensical build --clean
 
