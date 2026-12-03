@@ -1,0 +1,52 @@
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.3
+    container_name: ntfy
+    command: serve
+    restart: unless-stopped
+    networks:
+      - proxy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-lib:/var/lib/ntfy
+      - ntfy-cache:/var/cache/ntfy
+    environment:
+      # The publish token never enters git: the format lives here, the value in .env.
+      NTFY_AUTH_TOKENS: "backup:${NTFY_PUBLISH_TOKEN:?set NTFY_PUBLISH_TOKEN in .env}:backup-job"
+    # Traefik only routes to a container once its healthcheck passes.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/v1/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    labels:
+      - traefik.enable=true
+
+      # Publishing and subscribing: ntfy's own token and ACL rules apply, no browser
+      # involved, so no forward-auth. Higher priority than the UI router.
+      - traefik.http.routers.ntfy-api.rule=Host(`ntfy.vanlook.dev`) && (Method(`POST`) || Method(`PUT`) || PathPrefix(`/v1`) || PathRegexp(`^/[^/]+/(sse|ws|json)$`))
+      - traefik.http.routers.ntfy-api.entrypoints=websecure
+      - traefik.http.routers.ntfy-api.priority=100
+      - traefik.http.routers.ntfy-api.service=ntfy
+
+      # Everything else, i.e. the web app: behind the same SSO as the rest.
+      - traefik.http.routers.ntfy-ui.rule=Host(`ntfy.vanlook.dev`)
+      - traefik.http.routers.ntfy-ui.entrypoints=websecure
+      - traefik.http.routers.ntfy-ui.middlewares=authentik@file,security-headers@file,ratelimit@file
+      - traefik.http.routers.ntfy-ui.service=ntfy
+
+      - traefik.http.services.ntfy.loadbalancer.server.port=80
+
+volumes:
+  ntfy-lib:
+  ntfy-cache:
+
+networks:
+  proxy:
+    external: true

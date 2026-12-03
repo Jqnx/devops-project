@@ -1,0 +1,24 @@
+# ntfy server configuration -- everything declarative lives here, in git.
+# Tokens are the exception: they arrive via NTFY_AUTH_TOKENS from .env (see compose.yml).
+
+base-url: "https://ntfy.vanlook.dev"
+listen-http: ":80"
+behind-proxy: true
+
+# Messages survive a restart, so a notification sent during a reboot is not lost.
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+
+# The user database is regenerated from the entries below on every start.
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+
+auth-users:
+  # Admin: full access to every topic. Used for the web app and for manual testing.
+  - "jan:$2a$10$pp6iIASeOLjRq00R3zuKye/fOm0ScI1t0NKeGENyjMeIx2Cg/iah6:admin"
+  # Machine identity for the backup job and CI: write-only, cannot read history.
+  - "backup:$2a$10$TN9egPDgLTm6rqHkeLzymuUQqftcEFr4CcAxbIDf2orn18SqHmHUi:user"
+
+auth-access:
+  - "backup:backups:wo"
+  - "backup:deploys:wo"
