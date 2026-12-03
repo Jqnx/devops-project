@@ -1,0 +1,129 @@
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.8.7
+  restart: unless-stopped
+  environment: &authentik-env
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?set AUTHENTIK_SECRET_KEY in .env}
+    AUTHENTIK_POSTGRESQL__HOST: postgresql
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    AUTHENTIK_REDIS__HOST: redis
+    AUTHENTIK_LOG_LEVEL: info
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+
+services:
+  postgresql:
+    image: postgres:16.16
+    container_name: authentik-postgresql
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik -d authentik"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: redis:8.8.4
+    container_name: authentik-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt:
+      - no-new-privileges:true
+
+  server:
+    <<: *authentik
+    container_name: authentik-server
+    command: server
+    environment:
+      <<: *authentik-env
+      AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL:?set AUTHENTIK_BOOTSTRAP_EMAIL in .env}
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?set AUTHENTIK_BOOTSTRAP_PASSWORD in .env}
+      AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN:-}
+    volumes:
+      - media:/media
+      - certs:/certs
+      - ./blueprints:/blueprints/custom:ro
+    networks:
+      - proxy
+      - internal
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "ak healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 4
+      start_period: 90s
+    labels:
+      - traefik.enable=true
+      # Everything on the SSO host: assets, admin UI, outpost redirects.
+      - traefik.http.routers.authentik.rule=Host(`auth.vanlook.dev`)
+      - traefik.http.routers.authentik.entrypoints=websecure
+      - traefik.http.routers.authentik.priority=10
+      - traefik.http.routers.authentik.middlewares=ratelimit@file,security-headers@file
+      - traefik.http.routers.authentik.service=authentik
+      # The endpoints that accept credentials or issue tokens get the strict limit.
+      - traefik.http.routers.authentik-auth.rule=Host(`auth.vanlook.dev`) && (PathPrefix(`/flows`) || PathPrefix(`/application/o/token`) || PathPrefix(`/application/o/authorize`))
+      - traefik.http.routers.authentik-auth.entrypoints=websecure
+      - traefik.http.routers.authentik-auth.priority=100
+      - traefik.http.routers.authentik-auth.middlewares=auth-ratelimit@file,security-headers@file
+      - traefik.http.routers.authentik-auth.service=authentik
+      - traefik.http.services.authentik.loadbalancer.server.port=9000
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  worker:
+    <<: *authentik
+    container_name: authentik-worker
+    command: worker
+    volumes:
+      - media:/media
+      - certs:/certs
+      - ./blueprints:/blueprints/custom:ro
+    networks:
+      - internal
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      server:
+        condition: service_started
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  proxy:
+    external: true
+  internal:
+    internal: true
+
+volumes:
+  pgdata:
+  media:
+  certs:

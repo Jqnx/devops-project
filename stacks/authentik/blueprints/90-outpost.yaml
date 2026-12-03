@@ -1,0 +1,42 @@
+# Bind every forward-auth provider to the embedded outpost, and point it at the
+# browser-facing URL -- without that the login redirect goes to http://localhost.
+# The full config is listed because the blueprint replaces the nested object.
+version: 1
+metadata:
+  name: "embedded outpost bindings"
+# The only shared file: one list of providers for the single embedded outpost.
+# Adding a service means one line here plus its own file.
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+  - model: authentik_outposts.outpost
+    identifiers:
+      name: authentik Embedded Outpost
+    attrs:
+      providers:
+        - !Find [authentik_providers_proxy.proxyprovider, [name, forward-auth-ntfy]]
+        - !Find [authentik_providers_proxy.proxyprovider, [name, forward-auth-app]]
+      config:
+          log_level: "info"
+          docker_labels: null
+          authentik_host: "https://auth.vanlook.dev"
+          docker_network: null
+          container_image: null
+          docker_map_ports: true
+          refresh_interval: "minutes=5"
+          kubernetes_replicas: 1
+          kubernetes_namespace: "default"
+          authentik_host_browser: "https://auth.vanlook.dev"
+          object_naming_template: "ak-outpost-%(name)s"
+          authentik_host_insecure: false
+          kubernetes_json_patches: null
+          kubernetes_service_type: "ClusterIP"
+          kubernetes_ingress_path_type: null
+          kubernetes_image_pull_secrets: []
+          kubernetes_ingress_class_name: null
+          kubernetes_disable_x509_strict: false
+          kubernetes_disabled_components: []
+          kubernetes_ingress_annotations: {}
+          kubernetes_ingress_secret_name: "authentik-outpost-tls"
+          kubernetes_httproute_annotations: {}
+          kubernetes_httproute_parent_refs: []
