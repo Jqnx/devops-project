@@ -19,7 +19,7 @@ either path, and the `backup` user has `wo`: it can publish but not read your hi
 
 ```bash
 curl -s https://ntfy.vanlook.dev/v1/health                     # {"health":true}
-curl -H "Authorization: Bearer $NTFY_PUBLISH_TOKEN" \
+curl -H "Authorization: Bearer $NTFY_BACKUP_TOKEN" \
      -d "backup finished" https://ntfy.vanlook.dev/backups     # publish
 curl -s https://ntfy.vanlook.dev/backups/json                  # 403: anonymous
 curl -u jan:<password> https://ntfy.vanlook.dev/backups/json  # read as admin

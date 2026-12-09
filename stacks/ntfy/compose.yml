@@ -17,7 +17,7 @@ services:
       - ntfy-cache:/var/cache/ntfy
     environment:
       # The publish token never enters git: the format lives here, the value in .env.
-      NTFY_AUTH_TOKENS: "backup:${NTFY_PUBLISH_TOKEN:?set NTFY_PUBLISH_TOKEN in .env}:backup-job,gatus:${NTFY_GATUS_TOKEN:?set NTFY_GATUS_TOKEN in .env}:gatus-alerts"
+      NTFY_AUTH_TOKENS: "backup:${NTFY_BACKUP_TOKEN:?set NTFY_BACKUP_TOKEN in .env}:backup-job,gatus:${NTFY_GATUS_TOKEN:?set NTFY_GATUS_TOKEN in .env}:gatus-alerts"
     # Traefik only routes to a container once its healthcheck passes.
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/v1/health >/dev/null || exit 1"]

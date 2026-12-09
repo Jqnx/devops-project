@@ -23,7 +23,7 @@ VOLUMES=(authentik_certs authentik_media traefik_acme)
 
 notify() {
   local msg="$1" prio="${2:-default}"
-  [ -n "${NTFY_PUBLISH_TOKEN:-}" ] || return 0
+  [ -n "${NTFY_BACKUP_TOKEN:-}" ] || return 0
   NTFY_URL="${NTFY_URL:-https://ntfy.vanlook.dev}" "$HERE/notify.sh" backups "$msg" "$prio" || true
 }
 

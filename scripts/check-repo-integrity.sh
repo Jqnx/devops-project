@@ -7,7 +7,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUBSET="${SUBSET:-10%}"
 
 notify() {
-  [ -n "${NTFY_PUBLISH_TOKEN:-}" ] || return 0
+  [ -n "${NTFY_BACKUP_TOKEN:-}" ] || return 0
   NTFY_URL="${NTFY_URL:-https://ntfy.vanlook.dev}" "$HERE/notify.sh" backups "$1" "${2:-default}" || true
 }
 
