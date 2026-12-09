@@ -1,0 +1,35 @@
+services:
+  gatus:
+    image: twinproduction/gatus:v5.38.0
+    container_name: gatus
+    restart: unless-stopped
+    networks:
+      - proxy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - gatus-data:/data
+    environment:
+      NTFY_TOKEN: ${NTFY_TOKEN:?set NTFY_TOKEN in .env}
+    # No healthcheck: the image is one static binary without a shell, so there is
+    # nothing to run a probe with. Traefik routes as soon as the container is up.
+    labels:
+      - traefik.enable=true
+      # Public on purpose: a status page nobody can reach is pointless, and it must keep
+      # working when authentik is the thing that is down.
+      - traefik.http.routers.gatus.rule=Host(`status.vanlook.dev`)
+      - traefik.http.routers.gatus.entrypoints=websecure
+      - traefik.http.routers.gatus.middlewares=security-headers@file,ratelimit@file
+      - traefik.http.routers.gatus.service=gatus
+      - traefik.http.services.gatus.loadbalancer.server.port=8080
+
+volumes:
+  gatus-data:
+
+networks:
+  proxy:
+    external: true

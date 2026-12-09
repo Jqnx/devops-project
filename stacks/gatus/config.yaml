@@ -1,0 +1,55 @@
+# Gatus monitors. Everything that decides what is checked lives here, in git.
+# The only value from outside is the ntfy token, substituted from .env at startup.
+storage:
+  type: sqlite
+  path: /data/data.db
+
+alerting:
+  ntfy:
+    url: "http://ntfy:80"
+    topic: "alerts"
+    token: "${NTFY_TOKEN}"
+    priority: 3
+
+endpoints:
+  - name: docs
+    group: stack
+    url: "https://docs.vanlook.dev/"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+      - "[RESPONSE_TIME] < 2000"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "docs site unreachable"
+
+  - name: ntfy
+    group: stack
+    url: "https://ntfy.vanlook.dev/v1/health"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].healthy == true"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "ntfy unhealthy, alerts are lost"
+
+  - name: authentik
+    group: stack
+    url: "https://auth.vanlook.dev/-/health/live/"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "authentik down, protected services unreachable"
+
