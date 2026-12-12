@@ -11,3 +11,6 @@ __pycache__/
 # Zensical build output and cache
 site/
 .cache/
+
+# Backrest schrijft een .bak naast zijn config
+stacks/backrest/config/*.bak.*

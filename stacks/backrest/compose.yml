@@ -28,7 +28,8 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - backrest-data:/data
-      - backrest-config:/config
+      # Bind mount, not a volume: the file in git is the config that runs.
+      - ./config:/config
       - backrest-cache:/cache
       # Writable: the pre-backup hook writes the dump here.
       - backrest-staging:/staging
@@ -52,7 +53,6 @@ services:
 
 volumes:
   backrest-data:
-  backrest-config:
   backrest-cache:
   backrest-staging:
   # Created by the authentik and traefik stacks; read-only mounts, backed up by the plan.

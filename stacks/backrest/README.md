@@ -34,10 +34,9 @@ cannot use a token. One message on success, one with priority `high` on any erro
 ## Setup, once
 
 ```bash
-cp .env.example .env          # R2 keys, restic password, DB password, ntfy token
+cp .env.example .env     # R2 keys, restic password, DB password, ntfy token
 chmod 600 .env
-scripts/install-backrest.sh   # seeds config.json into the config volume
-docker compose up -d
+docker compose up -d     # config/config.json is bind-mounted, nothing to seed
 ```
 
 Then open the UI: it asks to create an admin account, and the repo needs one click on
@@ -45,11 +44,33 @@ Then open the UI: it asks to create an admin account, and the repo needs one cli
 
 ## Changing the plan later
 
-The UI writes to `/config/config.json` inside the volume. To keep git honest:
+`config/config.json` is bind-mounted into the container, so there is one file: the one in
+git. Edit it and restart, or change the plan in the UI and commit the diff:
 
 ```bash
-docker cp backrest:/config/config.json stacks/backrest/config.json
+git diff stacks/backrest/config/config.json
 ```
 
-Then commit. `config.json` holds no secrets: the repository URI and password use
-`${VAR}` expansion, resolved from the environment.
+Four things to know, all of them measured rather than assumed:
+
+- **A directory, not a file mount.** Backrest rewrites the config by writing a temp file
+  and renaming it; a bind-mounted *file* cannot be renamed (`Resource busy`), so every UI
+  save would fail silently.
+- **The container runs as root.** It has to: `acme.json` inside the traefik volume is
+  mode 600 root:root, and the `.env` files under `/srv/devops` are root-only too. Running
+  as a normal user makes the backup skip `acme.json` with `permission denied` — the one
+  file you cannot recreate cheaply.
+- **Root writes, you read.** After a UI change Backrest rewrites the file as root. To keep
+  git able to read it, give your user a read ACL once per clone:
+
+  ```bash
+  sudo setfacl -R -m u:$USER:r stacks/backrest/config
+  sudo setfacl -d -m u:$USER:r stacks/backrest/config   # applies to new files too
+  ```
+
+  Without it, `git add` fails with `permission denied` after a UI save.
+- **`.bak` files pile up.** Backrest writes `config.json.bak.<timestamp>` next to the
+  config; `.gitignore` covers them.
+
+`config.json` holds no secrets: the repository URI and password use `${VAR}` expansion,
+resolved from the environment.

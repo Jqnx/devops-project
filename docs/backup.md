@@ -50,11 +50,10 @@ bewust niet in de back-up zelf — net als de `.env` van Backrest, die de R2-sle
 
 | Onderdeel | Pad |
 |---|---|
-| Stack | `stacks/backrest/` — compose, Dockerfile, config.json |
+| Stack | `stacks/backrest/` — compose, Dockerfile, `config/config.json` |
 | Pre-backup hook | `scripts/backrest-predump.sh` |
-| Config seeden | `scripts/install-backrest.sh` |
 | Meldingen | `scripts/notify.sh` en de curl-hooks in `config.json` |
 | Secrets | `stacks/backrest/.env` (mode 600, nooit in git) |
 
-`config.json` bevat geen geheimen: de repository-URI en het wachtwoord gebruiken
+`config/config.json` is bind-gemount, dus het bestand in git is de configuratie die draait; de container draait als root (nodig voor `acme.json`, mode 600) en de map heeft een lees-ACL voor de eigenaar van de repo. Het bevat geen geheimen: de repository-URI en het wachtwoord gebruiken
 `${VAR}`-expansie, die Backrest uit de omgeving invult.
