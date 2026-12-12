@@ -1,86 +1,86 @@
 {
-  "version":  7,
-  "instance":  "vanlook-backrest",
-  "repos":  [
+  "version": 7,
+  "instance": "vanlook-backrest",
+  "repos": [
     {
-      "id":  "r2",
-      "uri":  "s3:https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}",
-      "password":  "${RESTIC_PASSWORD}",
-      "env":  [
+      "id": "r2",
+      "uri": "s3:https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}",
+      "password": "${RESTIC_PASSWORD}",
+      "env": [
         "AWS_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID}",
         "AWS_DEFAULT_REGION=auto",
         "AWS_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY}"
       ],
-      "prunePolicy":  {
-        "schedule":  {
-          "cron":  "0 5 * * 0",
-          "clock":  "CLOCK_UTC"
+      "prunePolicy": {
+        "schedule": {
+          "cron": "0 5 * * 0",
+          "clock": "CLOCK_UTC"
         },
-        "maxUnusedPercent":  10
+        "maxUnusedPercent": 10
       },
-      "checkPolicy":  {
-        "schedule":  {
-          "cron":  "0 4 * * 0",
-          "clock":  "CLOCK_UTC"
+      "checkPolicy": {
+        "schedule": {
+          "cron": "0 4 * * 0",
+          "clock": "CLOCK_UTC"
         },
-        "readDataSubsetPercent":  10
+        "readDataSubsetPercent": 10
       }
     }
   ],
-  "plans":  [
+  "plans": [
     {
-      "id":  "nightly",
-      "repo":  "r2",
-      "paths":  [
+      "id": "nightly",
+      "repo": "r2",
+      "paths": [
         "/staging",
         "/volumes"
       ],
-      "schedule":  {
-        "cron":  "0 3 * * *",
-        "clock":  "CLOCK_UTC"
+      "schedule": {
+        "cron": "0 3 * * *",
+        "clock": "CLOCK_UTC"
       },
-      "retention":  {
-        "policyTimeBucketed":  {
-          "daily":  7,
-          "weekly":  4,
-          "monthly":  6
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 7,
+          "weekly": 4,
+          "monthly": 6
         }
       },
-      "hooks":  [
+      "hooks": [
         {
-          "conditions":  [
+          "conditions": [
             "CONDITION_SNAPSHOT_START"
           ],
-          "onError":  "ON_ERROR_FATAL",
-          "actionCommand":  {
-            "command":  "bash /app/scripts/backrest-predump.sh"
+          "onError": "ON_ERROR_FATAL",
+          "actionCommand": {
+            "command": "mkdir -p /staging/db && pg_dumpall --clean --if-exists -h $PGHOST -U $PGUSER > /staging/db/authentik.sql"
           }
         },
         {
-          "conditions":  [
+          "conditions": [
             "CONDITION_SNAPSHOT_SUCCESS"
           ],
-          "actionCommand":  {
-            "command":  "curl -fsS -H \"Authorization: Bearer $NTFY_BACKUP_TOKEN\" -H \"Title: backup ok\" -d \"Backrest finished the nightly snapshot\" https://ntfy.vanlook.dev/backups"
+          "actionCommand": {
+            "command": "curl -fsS -H \"Authorization: Bearer $NTFY_BACKUP_TOKEN\" -H \"Title: backup ok\" -d \"Backrest finished the nightly snapshot\" https://ntfy.vanlook.dev/backups"
           }
         },
         {
-          "conditions":  [
+          "conditions": [
             "CONDITION_SNAPSHOT_ERROR",
             "CONDITION_ANY_ERROR"
           ],
-          "actionCommand":  {
-            "command":  "curl -fsS -H \"Authorization: Bearer $NTFY_BACKUP_TOKEN\" -H \"Title: backup FAILED\" -H \"Priority: high\" -d \"Backrest reported an error, check the UI\" https://ntfy.vanlook.dev/backups"
+          "actionCommand": {
+            "command": "curl -fsS -H \"Authorization: Bearer $NTFY_BACKUP_TOKEN\" -H \"Title: backup FAILED\" -H \"Priority: high\" -d \"Backrest reported an error, check the UI\" https://ntfy.vanlook.dev/backups"
           }
         }
       ]
     }
   ],
-  "sync":  {
-    "identity":  {
-      "keyId":  "ed25519.mqTASmAVQcBe14MSqkhArzsqvoimmPM0Hsp_HgdJXQs",
-      "ed25519priv":  "GY5ISsbCz9BZHW6cDS5ETYpN4V8rMIW4oPwlgQsiHAY",
-      "ed25519pub":  "PXg+8j6VcqEmNOQ1vuWqezCVzxPK9APqKjfEKLBn2UM"
+  "sync": {
+    "identity": {
+      "keyId": "ed25519.mqTASmAVQcBe14MSqkhArzsqvoimmPM0Hsp_HgdJXQs",
+      "ed25519priv": "GY5ISsbCz9BZHW6cDS5ETYpN4V8rMIW4oPwlgQsiHAY",
+      "ed25519pub": "PXg+8j6VcqEmNOQ1vuWqezCVzxPK9APqKjfEKLBn2UM"
     }
   }
 }

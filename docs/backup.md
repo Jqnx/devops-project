@@ -7,14 +7,16 @@ bestemming. De UI staat op `backrest.vanlook.dev`, achter Authentik.
 
 Per nacht, in deze volgorde:
 
-1. **Pre-backup hook** — `pg_dumpall` van de Authentik-cluster naar `/staging/db/`, en alle
-   `.env`-bestanden naar `/staging/env/`.
+1. **Pre-backup hook** — één commando: `pg_dumpall` van de Authentik-cluster naar `/staging/db/`.
 2. **restic** — `/staging` plus de read-only mounts onder `/volumes`:
    `authentik_media`, `authentik_certs` en `traefik_acme`.
 3. **forget** — retentie toepassen, daarna `prune`.
 
 De databases worden gedumpt, niet live gekopieerd: een bestand kopiëren van een draaiende
 database geeft een back-up die je pas bij de restore ziet stukgaan.
+
+**Ook bewust niet mee:** de `.env`-bestanden. Die staan in je wachtwoordmanager; na een
+ramp maak je ze opnieuw aan met `.env.example` als checklist.
 
 **Bewust niet mee:** `authentik_pgdata` (wordt gedumpt), `ntfy_ntfy-lib` (gebruikers,
 ACL's en tokens worden bij elke start uit `server.yml` + `.env` gegenereerd),
@@ -51,7 +53,6 @@ bewust niet in de back-up zelf — net als de `.env` van Backrest, die de R2-sle
 | Onderdeel | Pad |
 |---|---|
 | Stack | `stacks/backrest/` — compose, Dockerfile, `config/config.json` |
-| Pre-backup hook | `scripts/backrest-predump.sh` |
 | Meldingen | `scripts/notify.sh` en de curl-hooks in `config.json` |
 | Secrets | `stacks/backrest/.env` (mode 600, nooit in git) |
 

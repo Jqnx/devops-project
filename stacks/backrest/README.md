@@ -15,15 +15,22 @@ earlier cron + shell scripts, because the whole point is a UI and one scheduler.
 ## The pre-backup hook
 
 Backrest ships restic, rclone and curl, but **no `pg_dump`**. A copied Postgres data
-directory is not a backup, so the image adds `postgresql17-client` and the plan runs
-`scripts/backrest-predump.sh` as a `CONDITION_SNAPSHOT_START` hook:
+directory is not a backup, so the image adds `postgresql17-client` and the plan runs one
+inline command as a `CONDITION_SNAPSHOT_START` hook:
 
-1. `pg_dumpall` of the Authentik cluster into `/staging/db/`
-2. every `.env` under `/srv/devops` into `/staging/env/` (except this stack's own)
-3. the plan then backs up `/staging` and the read-only volume mounts under `/volumes`
+```
+mkdir -p /staging/db && pg_dumpall --clean --if-exists -h $PGHOST -U $PGUSER > /staging/db/authentik.sql
+```
+
+The plan then backs up `/staging` plus the read-only volume mounts under `/volumes`.
 
 The hook is `ON_ERROR_FATAL`: if the dump fails, no snapshot is made and the error hook
 fires. A backup without a fresh dump is worse than no backup.
+
+**No `.env` files in the backup.** They hold secrets, and secrets belong in the password
+manager. After a disaster you recreate them from `.env.example` — a checklist as much as a
+template. What the backup does hold is what you cannot regenerate: the database dump, the
+media, and `acme.json`.
 
 ## Notifications
 
@@ -64,11 +71,11 @@ Four things to know, all of them measured rather than assumed:
   git able to read it, give your user a read ACL once per clone:
 
   ```bash
-  sudo setfacl -R -m u:$USER:r stacks/backrest/config
-  sudo setfacl -d -m u:$USER:r stacks/backrest/config   # applies to new files too
+  sudo setfacl -R -m u:$USER:rw stacks/backrest/config
+  sudo setfacl -d -m u:$USER:rw stacks/backrest/config   # applies to new files too
   ```
 
-  Without it, `git add` fails with `permission denied` after a UI save.
+  Without it, both `git add` and your editor fail with `permission denied` after a UI save.
 - **`.bak` files pile up.** Backrest writes `config.json.bak.<timestamp>` next to the
   config; `.gitignore` covers them.
 

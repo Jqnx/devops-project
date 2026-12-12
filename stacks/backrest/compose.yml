@@ -33,8 +33,6 @@ services:
       - backrest-cache:/cache
       # Writable: the pre-backup hook writes the dump here.
       - backrest-staging:/staging
-      # Read-only: the hook reads .env files, the plan never backs up this tree.
-      - /srv/devops:/app:ro
       # Read-only volume mounts: what actually gets backed up, next to the dump.
       - authentik_media:/volumes/authentik_media:ro
       - authentik_certs:/volumes/authentik_certs:ro
