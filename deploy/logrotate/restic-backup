@@ -1,8 +1,0 @@
-/var/log/restic-backup.log {
-    weekly
-    rotate 8
-    compress
-    missingok
-    notifempty
-    create 0600 root root
-}

@@ -7,7 +7,7 @@ Elke beslissing die je later zou kunnen betwisten, staat hier met de afweging er
 | ADR-001 | Traefik als reverse proxy, met DNS-01 via Cloudflare | _te schrijven_ |
 | ADR-002 | Authentik met blueprints in plaats van UI-configuratie | _te schrijven_ |
 | ADR-003 | ntfy met router-split: UI achter SSO, API op token | _te schrijven_ |
-| ADR-004 | Back-upstrategie: dump-dan-kopiëren, off-site, restore-test | _te schrijven_ |
+| ADR-004 | Back-upstrategie: Backrest als scheduler en UI, restic naar R2, dump-dan-kopiëren | _te schrijven_ |
 | ADR-005 | Geen publieke SSH-poort in de Security List voor IPv4-scanners, wel key-only | _te schrijven_ |
 
 ## Sjabloon

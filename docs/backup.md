@@ -1,15 +1,30 @@
 # Back-ups
 
+Backrest is de scheduler en de web-UI; restic doet het werk en Cloudflare R2 is de
+bestemming. De UI staat op `backrest.vanlook.dev`, achter Authentik.
+
 ## Wat er geback-upt wordt
 
 Per nacht, in deze volgorde:
 
-1. `pg_dump` van de Authentik-database en van de app-database naar een staging-map.
-2. De SQLite-bestanden (`ntfy`, `gatus`) en `acme.json` mee in dezelfde map.
-3. restic kopieert die map plus de mediakanalen naar Cloudflare R2 (S3-compatibel).
+1. **Pre-backup hook** — `pg_dumpall` van de Authentik-cluster naar `/staging/db/`, en alle
+   `.env`-bestanden naar `/staging/env/`.
+2. **restic** — `/staging` plus de read-only mounts onder `/volumes`:
+   `authentik_media`, `authentik_certs` en `traefik_acme`.
+3. **forget** — retentie toepassen, daarna `prune`.
 
 De databases worden gedumpt, niet live gekopieerd: een bestand kopiëren van een draaiende
 database geeft een back-up die je pas bij de restore ziet stukgaan.
+
+**Bewust niet mee:** `authentik_pgdata` (wordt gedumpt), `ntfy_ntfy-lib` (gebruikers,
+ACL's en tokens worden bij elke start uit `server.yml` + `.env` gegenereerd),
+`ntfy_ntfy-cache` en `gatus_gatus-data` (cache en monitoringhistoriek).
+
+## Waarom een hook en geen cron
+
+De dump is een `CONDITION_SNAPSHOT_START`-hook met `ON_ERROR_FATAL`. Mislukt de dump, dan
+maakt Backrest géén snapshot en gaat de foutmelding uit. Een back-up zonder verse dump is
+erger dan geen back-up, want je denkt dat je gedekt bent.
 
 ## Retentie en verificatie
 
@@ -17,35 +32,29 @@ database geeft een back-up die je pas bij de restore ziet stukgaan.
 |---|---|
 | Retentie | 7 daily / 4 weekly / 6 monthly |
 | Off-site | Cloudflare R2 — ander account en andere provider dan de Oracle-VM |
-| Integriteit | wekelijkse `restic check` |
-| Actualiteit | alert via ntfy als de nieuwste snapshot ouder is dan 36 uur |
+| Prune | zondag 05:00 UTC |
+| Integriteit | zondag 04:00 UTC, `check --read-data-subset=10%` |
+| Meldingen | ntfy-topic `backups`: één bij succes, één met prioriteit `high` bij fout |
+| Restore | via de Backrest-UI, of met de `restic`-binary in de container |
 
-De drie taken staan in `deploy/cron.d/restic-backup` en worden met `scripts/install-cron.sh`
-geïnstalleerd. Cron haalt een gemiste run na een reboot **niet** in — daarom is de
-actualiteitscheck geen extraatje maar de compensatie: die meldt binnen 36 uur dat er iets
-niet liep.
-
-Waarom R2: 10 GB gratis, geen kosten voor egress (een volledige restore kost dus niets) en
-S3-compatibel, dus restic praat er zonder extra gereedschap mee. Nadeel: het zit in hetzelfde
-Cloudflare-account als de DNS, dus de API-token is beperkt tot die ene bucket.
+Backrest heeft geen "waarschuw als de laatste snapshot te oud is". De dagelijkse
+succesmelding is daar de vervanging voor: blijft die uit, dan is er iets mis.
 
 ## De sleutel
 
-Het restic-wachtwoord staat in de wachtwoordmanager en op papier. Zonder dat wachtwoord is
-de back-up decor, en het staat bewust niet in de back-up zelf.
+Het restic-wachtwoord staat in `stacks/backrest/.env` op de server, in de
+wachtwoordmanager en op papier. Zonder dat wachtwoord is de back-up decor, en het staat
+bewust niet in de back-up zelf — net als de `.env` van Backrest, die de R2-sleutels bevat.
 
 ## Waar het staat
 
 | Onderdeel | Pad |
 |---|---|
-| Back-upscript | `scripts/backup.sh` |
-| Actualiteitscheck | `scripts/check-backup-freshness.sh` |
-| Integriteitscheck | `scripts/check-repo-integrity.sh` |
-| Meldingen | `scripts/notify.sh` → topic `backups` |
-| Secrets | `scripts/backup.env` (mode 600, nooit in git) |
-| Cron en logrotate | `deploy/cron.d/restic-backup`, `deploy/logrotate/restic-backup` |
-| Installatie | `sudo scripts/install-cron.sh` (eenmalig, na de deploy) |
+| Stack | `stacks/backrest/` — compose, Dockerfile, config.json |
+| Pre-backup hook | `scripts/backrest-predump.sh` |
+| Config seeden | `scripts/install-backrest.sh` |
+| Meldingen | `scripts/notify.sh` en de curl-hooks in `config.json` |
+| Secrets | `stacks/backrest/.env` (mode 600, nooit in git) |
 
-Het script draait als **root**, want `/var/lib/docker` is mode 710 en alleen root kan de
-volumes lezen. Het slaat `.env`-bestanden mee op, maar `scripts/backup.env` bewust niet:
-dat bestand bevat de sleutels van deze repository.
+`config.json` bevat geen geheimen: de repository-URI en het wachtwoord gebruiken
+`${VAR}`-expansie, die Backrest uit de omgeving invult.

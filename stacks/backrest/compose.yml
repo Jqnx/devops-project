@@ -1,0 +1,70 @@
+services:
+  backrest:
+    # Deployment only: CI builds this image (see .github/workflows/backrest.yml).
+    image: ghcr.io/jqnx/devops-backrest:${TAG:-local}
+    container_name: backrest
+    restart: unless-stopped
+    networks:
+      - proxy
+      # Needed for pg_dump against authentik-postgresql, which is not on proxy.
+      - authentik_internal
+    environment:
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /config/config.json
+      BACKREST_PORT: 0.0.0.0:9898
+      XDG_CACHE_HOME: /cache
+      TMPDIR: /tmp
+      TZ: UTC
+      # Expanded into config.json (Backrest supports ${VAR} in repo settings).
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?set RESTIC_PASSWORD in .env}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?set R2_ACCOUNT_ID in .env}
+      R2_BUCKET: ${R2_BUCKET:?set R2_BUCKET in .env}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY in .env}
+      # Used by the pre-backup hook and by the notification hooks.
+      NTFY_BACKUP_TOKEN: ${NTFY_BACKUP_TOKEN:?set NTFY_BACKUP_TOKEN in .env}
+      PGHOST: authentik-postgresql
+      PGUSER: authentik
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - backrest-data:/data
+      - backrest-config:/config
+      - backrest-cache:/cache
+      # Writable: the pre-backup hook writes the dump here.
+      - backrest-staging:/staging
+      # Read-only: the hook reads .env files, the plan never backs up this tree.
+      - /srv/devops:/app:ro
+      # Read-only volume mounts: what actually gets backed up, next to the dump.
+      - authentik_media:/volumes/authentik_media:ro
+      - authentik_certs:/volumes/authentik_certs:ro
+      - traefik_acme:/volumes/traefik_acme:ro
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.backrest.rule=Host(`backrest.vanlook.dev`)
+      - traefik.http.routers.backrest.entrypoints=websecure
+      - traefik.http.routers.backrest.middlewares=authentik@file,security-headers@file,ratelimit@file
+      - traefik.http.routers.backrest.service=backrest
+      - traefik.http.services.backrest.loadbalancer.server.port=9898
+
+volumes:
+  backrest-data:
+  backrest-config:
+  backrest-cache:
+  backrest-staging:
+  # Created by the authentik and traefik stacks; read-only mounts, backed up by the plan.
+  authentik_media:
+    external: true
+  authentik_certs:
+    external: true
+  traefik_acme:
+    external: true
+
+networks:
+  proxy:
+    external: true
+  authentik_internal:
+    external: true
