@@ -8,6 +8,7 @@ base_packages:
   - curl
   - gnupg
   - rsync
+  - acl            # setfacl: the Backrest config is root-owned, the repo owner needs rw
   - restic
   - tree
   - htop

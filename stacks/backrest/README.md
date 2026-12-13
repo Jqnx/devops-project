@@ -71,11 +71,14 @@ Four things to know, all of them measured rather than assumed:
   git able to read it, give your user a read ACL once per clone:
 
   ```bash
+  sudo apt install -y acl          # setfacl lives in the acl package; it is in base_packages
   sudo setfacl -R -m u:$USER:rw stacks/backrest/config
   sudo setfacl -d -m u:$USER:rw stacks/backrest/config   # applies to new files too
   ```
 
   Without it, both `git add` and your editor fail with `permission denied` after a UI save.
+  No `acl` package wanted? `sudo chown $USER stacks/backrest/config/config.json` after each
+  UI change does the same, by hand.
 - **`.bak` files pile up.** Backrest writes `config.json.bak.<timestamp>` next to the
   config; `.gitignore` covers them.
 

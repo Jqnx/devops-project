@@ -56,5 +56,5 @@ bewust niet in de back-up zelf — net als de `.env` van Backrest, die de R2-sle
 | Meldingen | `scripts/notify.sh` en de curl-hooks in `config.json` |
 | Secrets | `stacks/backrest/.env` (mode 600, nooit in git) |
 
-`config/config.json` is bind-gemount, dus het bestand in git is de configuratie die draait; de container draait als root (nodig voor `acme.json`, mode 600) en de map heeft een lees-ACL voor de eigenaar van de repo. Het bevat geen geheimen: de repository-URI en het wachtwoord gebruiken
+`config/config.json` is bind-gemount, dus het bestand in git is de configuratie die draait; de container draait als root (nodig voor `acme.json`, mode 600) en de map heeft een schrijf-ACL voor de eigenaar van de repo (package `acl`). Het bevat geen geheimen: de repository-URI en het wachtwoord gebruiken
 `${VAR}`-expansie, die Backrest uit de omgeving invult.
