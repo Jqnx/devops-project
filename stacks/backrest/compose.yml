@@ -8,6 +8,7 @@ services:
       - proxy
       # Needed for pg_dump against authentik-postgresql, which is not on proxy.
       - authentik_internal
+      - linkwarden_internal
     environment:
       BACKREST_DATA: /data
       BACKREST_CONFIG: /config/config.json
@@ -26,6 +27,7 @@ services:
       PGHOST: authentik-postgresql
       PGUSER: authentik
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      LINKWARDEN_PGPASSWORD: ${LINKWARDEN_PGPASSWORD:?set LINKWARDEN_PGPASSWORD in .env}
     volumes:
       - backrest-data:/data
       # Bind mount, not a volume: the file in git is the config that runs.
@@ -37,6 +39,7 @@ services:
       - authentik_media:/volumes/authentik_media:ro
       - authentik_certs:/volumes/authentik_certs:ro
       - traefik_acme:/volumes/traefik_acme:ro
+      - linkwarden_data:/volumes/linkwarden_data:ro
     tmpfs:
       - /tmp
     security_opt:
@@ -60,9 +63,14 @@ volumes:
     external: true
   traefik_acme:
     external: true
+  linkwarden_data:
+    external: true
+    name: linkwarden_linkwarden-data
 
 networks:
   proxy:
     external: true
   authentik_internal:
+    external: true
+  linkwarden_internal:
     external: true

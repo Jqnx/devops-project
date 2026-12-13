@@ -1,0 +1,29 @@
+# linkwarden -- forward auth provider + application.
+version: 1
+metadata:
+  name: "forward auth -- linkwarden"
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+  - model: authentik_providers_proxy.proxyprovider
+    id: provider-linkwarden
+    identifiers:
+      name: forward-auth-linkwarden
+    attrs:
+      name: forward-auth-linkwarden
+      mode: forward_single
+      external_host: https://links.vanlook.dev
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
+  - model: authentik_core.application
+    id: app-linkwarden
+    identifiers:
+      slug: linkwarden
+    attrs:
+      name: linkwarden
+      slug: linkwarden
+      provider: !KeyOf provider-linkwarden
+      meta_launch_url: https://links.vanlook.dev
+      meta_description: "Bookmarks met archief en volledige tekstzoekopdracht"
+      policy_engine_mode: any

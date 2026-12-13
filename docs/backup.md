@@ -7,9 +7,11 @@ bestemming. De UI staat op `backrest.vanlook.dev`, achter Authentik.
 
 Per nacht, in deze volgorde:
 
-1. **Pre-backup hook** — één commando: `pg_dumpall` van de Authentik-cluster naar `/staging/db/`.
+1. **Pre-backup hook** — één commando: `pg_dumpall` van de Authentik-cluster **én** van
+   Linkwarden naar `/staging/db/`.
 2. **restic** — `/staging` plus de read-only mounts onder `/volumes`:
-   `authentik_media`, `authentik_certs` en `traefik_acme`.
+   `authentik_media`, `authentik_certs`, `traefik_acme` en `linkwarden_data` (de archieven
+   en previews).
 3. **forget** — retentie toepassen, daarna `prune`.
 
 De databases worden gedumpt, niet live gekopieerd: een bestand kopiëren van een draaiende
@@ -18,7 +20,8 @@ database geeft een back-up die je pas bij de restore ziet stukgaan.
 **Ook bewust niet mee:** de `.env`-bestanden. Die staan in je wachtwoordmanager; na een
 ramp maak je ze opnieuw aan met `.env.example` als checklist.
 
-**Bewust niet mee:** `authentik_pgdata` (wordt gedumpt), `ntfy_ntfy-lib` (gebruikers,
+**Bewust niet mee:** `authentik_pgdata` en `linkwarden_pgdata` (worden gedumpt), `linkwarden_meili`
+(de zoekindex is uit de database te herbouwen), `ntfy_ntfy-lib` (gebruikers,
 ACL's en tokens worden bij elke start uit `server.yml` + `.env` gegenereerd),
 `ntfy_ntfy-cache` en `gatus_gatus-data` (cache en monitoringhistoriek).
 

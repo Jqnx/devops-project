@@ -20,3 +20,11 @@ leaves its database record and the objects it created behind, so clean those up 
 `!Find`-rules: the authorization flow is the implicit-consent one (no extra click for
 forward auth), and the outpost needs `authentik_host` set to the public URL or it sends
 browsers to `http://localhost` after the redirect.
+
+## Known race: the outpost blueprint can report `error`
+
+When you add a provider in one file and bind it in `90-outpost.yaml` in the same pass,
+the outpost entry can fail once because the provider is not committed yet: the status
+shows `error` while the binding itself worked (the outpost has the provider). Re-apply
+`90-outpost.yaml` -- or touch the file so its hash changes -- and it turns `successful`.
+Check the effect, not the colour: `GET /api/v3/outposts/instances/` lists the providers.
