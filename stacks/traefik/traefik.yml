@@ -10,7 +10,9 @@ accessLog:
   format: common
 
 api:
-  dashboard: false
+  # Reachable only through the router in dynamic/dashboard.yml, which sits behind
+  # Authentik. The API exposes routers, services and certificate state.
+  dashboard: true
 
 entryPoints:
   web:

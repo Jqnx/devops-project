@@ -1,4 +1,5 @@
-# Bind every forward-auth provider to the embedded outpost, and point it at the
+# Bind every forward-auth-provider (ntfy, app, backrest, traefik) to the embedded
+# outpost, and point it at the
 # browser-facing URL -- without that the login redirect goes to http://localhost.
 # The full config is listed because the blueprint replaces the nested object.
 version: 1
@@ -17,6 +18,7 @@ entries:
         - !Find [authentik_providers_proxy.proxyprovider, [name, forward-auth-ntfy]]
         - !Find [authentik_providers_proxy.proxyprovider, [name, forward-auth-app]]
         - !Find [authentik_providers_proxy.proxyprovider, [name, forward-auth-backrest]]
+        - !Find [authentik_providers_proxy.proxyprovider, [name, forward-auth-traefik]]
       config:
           log_level: "info"
           docker_labels: null

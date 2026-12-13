@@ -1,0 +1,29 @@
+# traefik -- forward auth provider + application for the dashboard.
+version: 1
+metadata:
+  name: "forward auth -- traefik"
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+  - model: authentik_providers_proxy.proxyprovider
+    id: provider-traefik
+    identifiers:
+      name: forward-auth-traefik
+    attrs:
+      name: forward-auth-traefik
+      mode: forward_single
+      external_host: https://traefik.vanlook.dev
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
+  - model: authentik_core.application
+    id: app-traefik
+    identifiers:
+      slug: traefik
+    attrs:
+      name: traefik
+      slug: traefik
+      provider: !KeyOf provider-traefik
+      meta_launch_url: https://traefik.vanlook.dev/dashboard/
+      meta_description: "Traefik dashboard: routers, services, certificaten"
+      policy_engine_mode: any
