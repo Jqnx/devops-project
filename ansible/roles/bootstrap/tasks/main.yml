@@ -55,6 +55,17 @@
     key: "{{ lookup('file', admin_ssh_public_key_file) }}"
     state: present
 
+# Only ever adds. Removing the key from this list does not revoke it -- that is
+# deliberate, so a CI key keeps working while Ansible re-runs.
+- name: Authorize extra keys (CI deploy key)
+  ansible.builtin.authorized_key:
+    user: "{{ admin_user }}"
+    path: "/home/{{ admin_user }}/.ssh/authorized_keys"
+    manage_dir: false
+    key: "{{ item }}"
+    state: present
+  loop: "{{ admin_extra_authorized_keys }}"
+
 - name: Grant passwordless sudo to the administrator
   ansible.builtin.copy:
     dest: "/etc/sudoers.d/90-{{ admin_user }}"

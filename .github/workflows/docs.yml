@@ -21,6 +21,8 @@ permissions:
 jobs:
   image:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
 
@@ -41,8 +43,67 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
+          # ARM64 only: that is the A1. Skipping the amd64 leg drops the emulation step
+          # and halves the time between push and a live page.
           platforms: linux/arm64
           push: true
           tags: |
             ghcr.io/jqnx/devops-docs:${{ github.sha }}
             ghcr.io/jqnx/devops-docs:latest
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    # A manual run from a branch builds that branch; only main may reach the server.
+    if: github.ref == 'refs/heads/main'
+
+    # Shows up under the repo's Environments tab; the place for a required reviewer later.
+    environment: production
+    concurrency:
+      group: deploy-docs
+      # Two pushes in a row deploy in order instead of cancelling each other mid-rollout.
+      cancel-in-progress: false
+    steps:
+      - name: Install the deploy key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy ~/.ssh/known_hosts
+
+      - name: Pull and recreate the docs container
+        env:
+          TAG: ${{ needs.image.outputs.tag }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy -p "$DEPLOY_PORT" \
+              -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
+              "$DEPLOY_USER@$DEPLOY_HOST" "TAG=$TAG bash -s" <<'REMOTE' | tee /tmp/image.txt
+          set -euo pipefail
+          cd /srv/devops/stacks/docs
+          # Persisted so a plain `docker compose up -d` after a reboot brings back this
+          # exact commit instead of whatever `latest` points at by then.
+          printf 'TAG=%s\n' "$TAG" > .env
+          docker compose pull --quiet
+          docker compose up -d --remove-orphans
+          docker image prune -f >/dev/null
+          docker inspect docs --format '{{.Config.Image}}'
+          REMOTE
+          grep -q "$TAG" /tmp/image.txt || {
+            echo "container runs $(cat /tmp/image.txt), expected $TAG"; exit 1; }
+
+      - name: Verify the public page
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS -o /dev/null --max-time 5 https://docs.vanlook.dev/; then
+              echo "docs.vanlook.dev responds"; exit 0
+            fi
+            sleep 5
+          done
+          echo "docs.vanlook.dev did not respond within 60s"; exit 1

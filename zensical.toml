@@ -15,6 +15,7 @@ nav = [
   { "Architectuur" = "architectuur.md" },
   { "Back-ups" = "backup.md" },
   { "Restore" = "restore.md" },
+  { "Deployment" = "deploy.md" },
   { "Wijzigingen" = "changes.md" },
   { "ADR's" = "adr/index.md" },
 ]

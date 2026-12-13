@@ -6,6 +6,10 @@ timezone: UTC
 admin_user: deploy
 admin_ssh_public_key_file: "{{ lookup('env', 'HOME') }}/.ssh/oracle_a1.pub"
 
+# Public halves of extra keys that must survive a bootstrap run. The GitHub Actions
+# deploy key belongs here; a public key in git is not a secret.
+admin_extra_authorized_keys: []
+
 # Also open 2223 in the OCI Security List.
 ssh_port: 2223
 
