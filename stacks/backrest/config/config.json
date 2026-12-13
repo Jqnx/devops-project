@@ -24,7 +24,8 @@
           "clock": "CLOCK_UTC"
         },
         "readDataSubsetPercent": 10
-      }
+      },
+      "autoInitialize": true
     }
   ],
   "plans": [
