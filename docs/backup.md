@@ -7,8 +7,9 @@ bestemming. De UI staat op `backrest.vanlook.dev`, achter Authentik.
 
 Per nacht, in deze volgorde:
 
-1. **Pre-backup hook** — één commando: `pg_dumpall` van de Authentik-cluster **én** van
-   Linkwarden naar `/staging/db/`.
+1. **Pre-backup hook** — één commando, drie artefacten in `/staging/db/`: `pg_dumpall` van
+   de Authentik-cluster, `pg_dumpall` van Linkwarden, en `sqlite3 .backup` van Shoka's
+   database.
 2. **restic** — `/staging` plus de read-only mounts onder `/volumes`:
    `authentik_media`, `authentik_certs`, `traefik_acme` en `linkwarden_data` (de archieven
    en previews).
@@ -20,8 +21,13 @@ database geeft een back-up die je pas bij de restore ziet stukgaan.
 **Ook bewust niet mee:** de `.env`-bestanden. Die staan in je wachtwoordmanager; na een
 ramp maak je ze opnieuw aan met `.env.example` als checklist.
 
-**Bewust niet mee:** `authentik_pgdata` en `linkwarden_pgdata` (worden gedumpt), `linkwarden_meili`
-(de zoekindex is uit de database te herbouwen), `ntfy_ntfy-lib` (gebruikers,
+**Waarom `.backup` en geen `cp`:** Shoka's database draait in WAL-modus. Op het moment van
+schrijven stond er 110 kB in `shoka.db` en 1,3 MB in `shoka.db-wal` — een kopie van dat
+eerste bestand mist dus bijna al het recente werk, en je merkt het pas bij de restore.
+`.backup` levert één consistent bestand van 590 kB met `integrity_check: ok`.
+
+**Bewust niet mee:** `authentik_pgdata`, `linkwarden_pgdata` en `app_shoka-data` (worden
+gedumpt), `shoka-cache` en `linkwarden_meili` (cache en zoekindex, allebei te herbouwen), `ntfy_ntfy-lib` (gebruikers,
 ACL's en tokens worden bij elke start uit `server.yml` + `.env` gegenereerd),
 `ntfy_ntfy-cache` en `gatus_gatus-data` (cache en monitoringhistoriek).
 

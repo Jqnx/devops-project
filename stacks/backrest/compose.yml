@@ -40,6 +40,7 @@ services:
       - authentik_certs:/volumes/authentik_certs:ro
       - traefik_acme:/volumes/traefik_acme:ro
       - linkwarden_data:/volumes/linkwarden_data:ro
+      - shoka_data:/volumes/shoka_data:ro
     tmpfs:
       - /tmp
     security_opt:
@@ -66,6 +67,9 @@ volumes:
   linkwarden_data:
     external: true
     name: linkwarden_linkwarden-data
+  shoka_data:
+    external: true
+    name: app_shoka-data
 
 networks:
   proxy:

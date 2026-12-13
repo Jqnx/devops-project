@@ -54,7 +54,7 @@
           ],
           "onError": "ON_ERROR_FATAL",
           "actionCommand": {
-            "command": "mkdir -p /staging/db && pg_dumpall --clean --if-exists -h $PGHOST -U $PGUSER > /staging/db/authentik.sql && PGPASSWORD=$LINKWARDEN_PGPASSWORD pg_dumpall --clean --if-exists -h linkwarden-postgres -U linkwarden > /staging/db/linkwarden.sql"
+            "command": "mkdir -p /staging/db && pg_dumpall --clean --if-exists -h $PGHOST -U $PGUSER > /staging/db/authentik.sql && PGPASSWORD=$LINKWARDEN_PGPASSWORD pg_dumpall --clean --if-exists -h linkwarden-postgres -U linkwarden > /staging/db/linkwarden.sql && sqlite3 /volumes/shoka_data/shoka.db \".backup '/staging/db/shoka.sqlite'\""
           }
         },
         {

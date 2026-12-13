@@ -1,0 +1,45 @@
+services:
+  app:
+    image: ghcr.io/jqnx/shoka:${TAG:-latest}
+    container_name: app
+    restart: unless-stopped
+    networks:
+      - proxy
+    environment:
+      # ORIGIN is the URL you browse: behind the proxy that is the public address, and
+      # anything else makes SvelteKit reject form posts as CSRF failures.
+      ORIGIN: https://app.vanlook.dev
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      # Owns the data and cache volumes; the library mount is read-only.
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: UTC
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - shoka-data:/app/data
+      - shoka-cache:/cache
+      # Read-only: the collection is mounted, never modified by the app.
+      - ${LIBRARY_PATH:-/srv/library}:/library:ro
+    # No wget or curl in the image; node is the only thing available. SvelteKit answers
+    # before the Go API has finished its first migration, so this is liveness only.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.app.rule=Host(`app.vanlook.dev`)
+      - traefik.http.routers.app.entrypoints=websecure
+      - traefik.http.routers.app.middlewares=authentik@file,security-headers@file,ratelimit@file
+      - traefik.http.routers.app.service=app
+      - traefik.http.services.app.loadbalancer.server.port=3000
+
+volumes:
+  shoka-data:
+  shoka-cache:
+
+networks:
+  proxy:
+    external: true
