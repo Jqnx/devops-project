@@ -31,9 +31,12 @@ dumpen. Het heeft geen poort openstaan behalve zijn UI via Traefik.
 
 ## Een dienst toevoegen
 
-1. Maak `stacks/<naam>/` aan met een `compose.yml` en een `.env.example`.
-2. Zet de Traefik-labels op de container. Moet de dienst achter SSO, voeg dan
+1. Maak het DNS-record aan: in Cloudflare een CNAME van `naam` naar `vanlook.dev`, op
+   **DNS only**. Zonder dat record bestaat de hostname niet, en dan komt er ook geen
+   verkeer aan.
+2. Maak `stacks/<naam>/` aan met een `compose.yml` en een `.env.example`.
+3. Zet de Traefik-labels op de container. Moet de dienst achter SSO, voeg dan
    `authentik@file` toe aan de middlewares.
-3. Zet een blueprint in `stacks/authentik/blueprints/` en voeg één regel toe aan
+4. Zet een blueprint in `stacks/authentik/blueprints/` en voeg één regel toe aan
    `90-outpost.yaml`.
-4. Zet hem in de nav van deze site en in de tabel hierboven.
+5. Zet hem in de nav van deze site en in de tabel hierboven.
