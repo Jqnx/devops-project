@@ -1,5 +1,6 @@
 .env*
 !.env.example
+CREDENTIALS.md
 
 # external Ansible role
 ansible/roles/geerlingguy.*/
