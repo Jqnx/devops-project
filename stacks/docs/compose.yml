@@ -5,10 +5,6 @@ services:
     restart: unless-stopped
     networks:
       - proxy
-    read_only: true
-    tmpfs:
-      - /var/cache/nginx
-      - /var/run
     security_opt:
       - no-new-privileges:true
     healthcheck:

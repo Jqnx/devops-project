@@ -5,9 +5,6 @@ services:
     restart: unless-stopped
     networks:
       - proxy
-    read_only: true
-    tmpfs:
-      - /tmp
     security_opt:
       - no-new-privileges:true
     volumes:

@@ -40,7 +40,6 @@ services:
       - socket
     security_opt:
       - no-new-privileges:true
-    privileged: true
 
 networks:
   proxy:

@@ -38,8 +38,6 @@ services:
       - traefik_acme:/volumes/traefik_acme:ro
       - linkwarden_data:/volumes/linkwarden_data:ro
       - shoka_data:/volumes/shoka_data:ro
-    tmpfs:
-      - /tmp
     security_opt:
       - no-new-privileges:true
     labels:
