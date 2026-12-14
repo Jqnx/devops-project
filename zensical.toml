@@ -12,12 +12,23 @@ repo_name = "Jqnx/devops-project"
 
 nav = [
   { "Overzicht" = "index.md" },
-  { "Architectuur" = "architectuur.md" },
-  { "Back-ups" = "backup.md" },
-  { "Restore" = "restore.md" },
-  { "Deployment" = "deploy.md" },
-  { "Wijzigingen" = "changes.md" },
-  { "ADR's" = "adr/index.md" },
+  { "Diensten" = [
+      { "Overzicht" = "diensten/index.md" },
+      { "Traefik" = "diensten/traefik.md" },
+      { "Authentik" = "diensten/authentik.md" },
+      { "Linkwarden" = "diensten/linkwarden.md" },
+      { "Shoka" = "diensten/shoka.md" },
+      { "ntfy" = "diensten/ntfy.md" },
+      { "Gatus" = "diensten/gatus.md" },
+      { "Backrest" = "diensten/backrest.md" },
+      { "Zensical" = "diensten/zensical.md" },
+  ] },
+  { "Deployment" = [
+    { "Architectuur" = "architectuur.md" },
+    { "De host inrichten" = "bootstrap.md" },
+    { "Back-ups" = "backup.md" },
+    { "Restore" = "restore.md" },
+  ]}
 ]
 
 # extra_css = ["stylesheets/extra.css"]

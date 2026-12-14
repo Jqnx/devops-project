@@ -1,42 +1,50 @@
 # DevOps-setup
 
-Deze site beschrijft de setup die ik voor het DevOps-project gebouwd heb: welke diensten
-er draaien, hoe verkeer binnenkomt, hoe er geback-upt wordt en waarom elke keuze zo
-gemaakt is.
+Deze site beschrijft mijn DevOps-project: welke diensten er draaien, hoe verkeer
+binnenkomt, hoe de back-ups werken en waarom ik die keuzes gemaakt heb.
 
-Alles draait op één Oracle Cloud VM die ik zelf beheer. Er is geen managed dienst in het
-pad: reverse proxy, authenticatie, database en back-ups zijn allemaal dingen die ik zelf
-opzet en onderhoud.
+Alles staat op één Oracle Cloud VM die ik zelf beheer. De reverse proxy, de
+authenticatie, de databases en de back-ups heb ik allemaal zelf opgezet en onderhoud
+ik zelf.
 
 ## Wat er draait
 
 | Dienst | Waar | Functie |
 |---|---|---|
-| Deze pagina | `docs.vanlook.dev` | Toelichting, statisch gebouwd uit Markdown |
-| Authentik | `auth.vanlook.dev` | Single sign-on voor alle andere diensten |
-| Eigen app | `app.vanlook.dev` | Zelfgeschreven webhook-relay met eigen database |
-| ntfy | `ntfy.vanlook.dev` | Meldingen van back-ups en deployments |
-| Gatus | `status.vanlook.dev` | Publieke statuspagina, monitors als code |
+| Deze pagina | [`docs.vanlook.dev`](https://docs.vanlook.dev) | Toelichting, statisch gebouwd uit Markdown |
+| [Authentik](diensten/authentik.md) | [`auth.vanlook.dev`](https://auth.vanlook.dev) | Single sign-on voor alle andere diensten |
+| [Linkwarden](diensten/linkwarden.md) | [`links.vanlook.dev`](https://links.vanlook.dev) | Bookmarks met archief, eigen PostgreSQL |
+| [Shoka](diensten/shoka.md) | [`app.vanlook.dev`](https://app.vanlook.dev) | Mijn eigen applicatie, Go + SvelteKit, eigen SQLite |
+| [ntfy](diensten/ntfy.md) | [`ntfy.vanlook.dev`](https://ntfy.vanlook.dev) | Meldingen van back-ups en deployments |
+| [Gatus](diensten/gatus.md) | [`status.vanlook.dev`](https://status.vanlook.dev) | Publieke statuspagina, monitors als code |
+| [Backrest](diensten/backrest.md) | [`backrest.vanlook.dev`](https://backrest.vanlook.dev) | Back-ups: scheduler en web-UI op restic |
+| [Traefik](diensten/traefik.md) | [`traefik.vanlook.dev`](https://traefik.vanlook.dev) | Dashboard, achter dezelfde SSO als de rest |
 
 ## Hoe verkeer binnenkomt
 
 ```mermaid
 flowchart TB
-    B(["Browser"]) -->|"HTTPS 443"| CF["Cloudflare DNS<br/>*.vanlook.dev"]
-    CF --> TR["Traefik<br/>TLS · rate limit · security headers"]
+    B(["Browser"]) -->|"HTTPS 443"| CF["Cloudflare DNS<br/>*.vanlook.dev, DNS only"]
+    CF --> TR["Traefik<br/>TLS, rate limit, security headers"]
     TR -->|"forward-auth"| AU["auth.vanlook.dev<br/>Authentik"]
     TR --> DOCS["docs.vanlook.dev"]
     TR --> APP["app.vanlook.dev"]
+    TR --> LW["links.vanlook.dev"]
     TR --> NTFY["ntfy.vanlook.dev"]
     TR --> ST["status.vanlook.dev"]
+    TR --> BR["backrest.vanlook.dev"]
+    TR --> TD["traefik.vanlook.dev"]
 ```
 
 Traefik termineert TLS met een Let's Encrypt-certificaat voor `vanlook.dev` en
-`*.vanlook.dev`. Elke dienst behalve de statuspagina zit achter Authentik; de
-statuspagina is bewust publiek.
+`*.vanlook.dev`. Alle diensten staan achter Authentik, behalve deze site en de
+statuspagina.
 
 ## Verder lezen
 
-- [Architectuur](architectuur.md) — netwerken, poorten en wat waar aan hangt
-- [Back-ups](backup.md) — wat er geback-upt wordt en hoe dat gecontroleerd wordt
-- [Wijzigingen](changes.md) — wat je moet aanpassen voor de meest voorkomende ingrepen
+- [Diensten](diensten/index.md): per stack wat er draait en waarom
+- [Architectuur](architectuur.md): netwerken, poorten en wat waar aan hangt
+- [De host inrichten](bootstrap.md): van kale instance naar geharde host
+- [Zensical](diensten/zensical.md): hoe deze site gebouwd wordt en op de server komt
+- [Back-ups](backup.md): wat er geback-upt wordt en hoe dat gecontroleerd wordt
+- [Restore](restore.md): terugzetten, met een echt uitgevoerde test

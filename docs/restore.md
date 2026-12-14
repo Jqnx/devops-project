@@ -1,7 +1,6 @@
 # Restore
 
-Twee scenario's, beide één keer echt uitgevoerd en gelogd. Een restore die je nooit test
-is een aanname, geen back-up.
+Twee scenario's. Een restore die je nooit getest hebt, is een aanname en geen back-up.
 
 ## Logboek
 
@@ -10,17 +9,36 @@ is een aanname, geen back-up.
 | _nog in te vullen_ | database + `acme.json` | |
 | _nog in te vullen_ | lockout (ufw/sshd) | |
 
-## Scenario 1 — database terugzetten
+## Scenario 1: database terugzetten
+
+Een snapshot bevat drie artefacten onder `db/`: `authentik.sql`, `linkwarden.sql` en
+`shoka.sqlite`. De Postgres-dumps zijn volledige clusters, gemaakt met `--clean --if-exists`,
+dus je speelt ze terug in een lege database.
 
 ```bash
-restic snapshots                       # kies de juiste snapshot
+restic snapshots                                  # kies de juiste snapshot
 restic restore <id> --target /tmp/rst
-docker compose stop authentik-server
-docker compose exec -T postgresql psql -U authentik -d authentik < /tmp/rst/dump.sql
-docker compose start authentik-server
+
+cd /srv/devops/stacks/authentik
+docker compose stop server
+docker compose exec -T postgresql psql -U authentik -d postgres < /tmp/rst/staging/db/authentik.sql
+docker compose start server
+
+cd /srv/devops/stacks/linkwarden
+docker compose stop linkwarden
+docker compose exec -T postgres psql -U linkwarden -d linkwarden < /tmp/rst/staging/db/linkwarden.sql
+docker compose start linkwarden
 ```
 
-## Scenario 2 — buitengesloten
+Voor Shoka volstaat het om het bestand terug te zetten op zijn plaats. `shoka.sqlite` is een
+consistent image van de database. Zet de container stop en kopieer het bestand naar
+`/var/lib/docker/volumes/app_shoka-data/_data/shoka.db`, met de juiste eigenaar:
 
-Zie de README van `ansible/`: Run Command via de Cloud Agent, de seriële console, of het
-boot volume loskoppelen en op een tweede instance mounten.
+```bash
+install -o 1000 -g 1000 /tmp/rst/staging/db/shoka.sqlite /var/lib/docker/volumes/app_shoka-data/_data/shoka.db
+```
+
+## Scenario 2: buitengesloten
+
+Zie [De host inrichten](bootstrap.md). Je gaat via de console met *Create local connection*,
+en met het recovery-wachtwoord uit `~/.ansible/secrets/`.
