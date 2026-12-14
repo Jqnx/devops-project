@@ -1,6 +1,4 @@
 # ntfy -- forward auth provider + application.
-# One provider per service: each has its own external_host, so the outpost can tell
-# which application a request belongs to.
 version: 1
 metadata:
   name: "forward auth -- ntfy"
@@ -15,8 +13,13 @@ entries:
       name: forward-auth-ntfy
       mode: forward_single
       external_host: https://ntfy.vanlook.dev
-      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
-      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      authorization_flow:
+        !Find [
+          authentik_flows.flow,
+          [slug, default-provider-authorization-implicit-consent],
+        ]
+      invalidation_flow:
+        !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
 
   - model: authentik_core.application
     id: app-ntfy

@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Publish a notification to ntfy. The token comes from the environment, never from git.
-#
+# Publish a notification to ntfy.
+# Usage:
 #   NTFY_BACKUP_TOKEN=tk_... ./scripts/notify.sh backups "restic finished: 2.1 GiB"
-#
-# Exit code is the HTTP status check: a failing notification should fail the job that
-# depends on it, otherwise you only notice the silence weeks later.
 set -euo pipefail
 
 topic="${1:?usage: notify.sh <topic> <message> [priority]}"

@@ -1,7 +1,5 @@
 ---
 # --- Host ---
-# One clock for host, containers, Postgres and the Oracle console. No DST edge cases.
-# Local time is a shell concern: `export TZ=Europe/Brussels`.
 timezone: UTC
 admin_user: deploy
 admin_ssh_public_key_file: "{{ lookup('env', 'HOME') }}/.ssh/oracle_a1.pub"
@@ -13,8 +11,7 @@ admin_extra_authorized_keys: []
 # Also open 2223 in the OCI Security List.
 ssh_port: 2223
 
-# Open on purpose: the admin IP changes at home and differs at school. Mitigated by
-# key-only auth, MaxAuthTries 3 and fail2ban. Recovery: see README.
+# Change to only allow selected ip's or subnets access.
 ssh_allowed_cidrs:
   - "0.0.0.0/0"
 

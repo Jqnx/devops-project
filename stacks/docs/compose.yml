@@ -1,6 +1,6 @@
 services:
   docs:
-    image: ghcr.io/jqnx/devops-docs:${TAG:-local}
+    image: ghcr.io/jqnx/devops-docs:${TAG:-latest}
     container_name: docs
     restart: unless-stopped
     networks:

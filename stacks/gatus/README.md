@@ -6,14 +6,30 @@ container is rebuilt.
 
 ## What is checked
 
+Eight endpoints, all over the public hostname: can a visitor on the internet reach it?
+A failure therefore means the whole path broke -- DNS, Cloudflare, Traefik, TLS,
+middleware or the container -- not just one component.
+
+Everything except `docs`, `ntfy` and the status page sits behind Authentik, so the
+expected answer is `302` to the login page. `client.ignore-redirect: true` is what makes
+that assertable: without it Gatus follows the redirect, lands on the login page and
+reports `200`, which would also pass with the service itself down.
+
 | Endpoint | URL | Condition |
 |---|---|---|
-| docs | `https://docs.vanlook.dev/` | `200` and under 2 s |
-| ntfy | `https://ntfy.vanlook.dev/v1/health` | `200` and `.healthy == true` |
-| authentik | `https://auth.vanlook.dev/-/health/live/` | `200` |
+| docs | `https://docs.vanlook.dev/` | `200`, cert > 72h, < 2 s |
+| ntfy | `https://ntfy.vanlook.dev/v1/health` | `200`, `.healthy == true`, cert > 72h |
+| authentik | `https://auth.vanlook.dev/-/health/live/` | `200`, cert > 72h |
+| traefik | `https://traefik.vanlook.dev/` | `302`, cert > 72h |
+| linkwarden | `https://links.vanlook.dev/` | `302`, cert > 72h |
+| shoka | `https://app.vanlook.dev/` | `302`, cert > 72h |
+| backrest | `https://backrest.vanlook.dev/` | `302`, cert > 72h |
+| status page | `https://status.vanlook.dev/health` | `200`, cert > 72h |
 
-The checks go through Traefik over the public hostname, so they test the whole path --
-DNS, TLS, router, container -- not just the container.
+What this deliberately does not check: whether the application behind the login page
+works. A `302` proves the route and the SSO gate, nothing more. Container-level health is
+covered by the compose healthchecks, which Traefik also uses to decide whether to route
+at all.
 
 ## Alerts
 

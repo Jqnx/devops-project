@@ -9,7 +9,7 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:?set CF_DNS_API_TOKEN in .env}
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:?}
     volumes:
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
       - ./dynamic:/etc/traefik/dynamic:ro
@@ -30,7 +30,6 @@ services:
     container_name: socket-proxy
     restart: unless-stopped
     environment:
-      # Read-only subset. POST stays off, so nothing can write through this proxy.
       CONTAINERS: 1
       NETWORKS: 1
       INFO: 1

@@ -51,9 +51,6 @@
         path: /var/run/reboot-required
       register: reboot_marker
 
-    # Guarded on the port: sshd moves to ssh_port during this run, so on a run started
-    # with `-e ansible_port=22` the module would reconnect on a port that no longer
-    # listens and block for the full timeout.
     - name: Reboot to activate the new kernel
       ansible.builtin.reboot:
         msg: "Reboot by the Ansible bootstrap"

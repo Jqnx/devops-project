@@ -1,12 +1,10 @@
 services:
   backrest:
-    # Deployment only: CI builds this image (see .github/workflows/backrest.yml).
-    image: ghcr.io/jqnx/devops-backrest:${TAG:-local}
+    image: ghcr.io/jqnx/devops-backrest:${TAG:-latest}
     container_name: backrest
     restart: unless-stopped
     networks:
       - proxy
-      # Needed for pg_dump against authentik-postgresql, which is not on proxy.
       - authentik_internal
       - linkwarden_internal
     environment:
@@ -17,25 +15,24 @@ services:
       TMPDIR: /tmp
       TZ: UTC
       # Expanded into config.json (Backrest supports ${VAR} in repo settings).
-      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?set RESTIC_PASSWORD in .env}
-      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?set R2_ACCOUNT_ID in .env}
-      R2_BUCKET: ${R2_BUCKET:?set R2_BUCKET in .env}
-      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}
-      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY in .env}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?}
+      R2_BUCKET: ${R2_BUCKET:?}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
       # Used by the pre-backup hook and by the notification hooks.
-      NTFY_BACKUP_TOKEN: ${NTFY_BACKUP_TOKEN:?set NTFY_BACKUP_TOKEN in .env}
+      NTFY_BACKUP_TOKEN: ${NTFY_BACKUP_TOKEN:?}
       PGHOST: authentik-postgresql
       PGUSER: authentik
-      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      LINKWARDEN_PGPASSWORD: ${LINKWARDEN_PGPASSWORD:?set LINKWARDEN_PGPASSWORD in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      LINKWARDEN_PGPASSWORD: ${LINKWARDEN_PGPASSWORD:?}
     volumes:
       - backrest-data:/data
-      # Bind mount, not a volume: the file in git is the config that runs.
       - ./config:/config
       - backrest-cache:/cache
-      # Writable: the pre-backup hook writes the dump here.
+      # the pre-backup hook writes the dump here.
       - backrest-staging:/staging
-      # Read-only volume mounts: what actually gets backed up, next to the dump.
+      # Read-only volume mounts to back-up.
       - authentik_media:/volumes/authentik_media:ro
       - authentik_certs:/volumes/authentik_certs:ro
       - traefik_acme:/volumes/traefik_acme:ro
@@ -57,7 +54,7 @@ volumes:
   backrest-data:
   backrest-cache:
   backrest-staging:
-  # Created by the authentik and traefik stacks; read-only mounts, backed up by the plan.
+  # volumes to back-up
   authentik_media:
     external: true
   authentik_certs:

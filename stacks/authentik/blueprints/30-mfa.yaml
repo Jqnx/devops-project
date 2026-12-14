@@ -1,15 +1,11 @@
-# MFA for everything behind Authentik. One switch, in git.
-#
-# NOW: OFF. `skip` means nobody is forced to enrol a device, so every user logs in with
-# a password only. (A user who already has a TOTP device would still be asked for a code;
-# right now no devices exist.)
+# MFA for everything behind Authentik.
 #
 # TO TURN IT BACK ON: change `skip` to `configure` below. The stage then sends users
 # without a device through the TOTP setup flow on their next login.
 #   docker exec authentik-server ak apply_blueprint /blueprints/custom/30-mfa.yaml
 #
 # `configuration_stages` must be empty while the action is `skip`, and must contain the
-# TOTP setup stage when it is `configure` -- the serializer rejects the combination.
+# TOTP setup stage when it is `configure`.
 version: 1
 metadata:
   name: "require totp"
@@ -20,7 +16,7 @@ entries:
     identifiers:
       name: default-authentication-mfa-validation
     attrs:
-      not_configured_action: skip        # <-- "configure" = verplicht TOTP
+      not_configured_action: skip
       configuration_stages: []
       device_classes:
         - totp

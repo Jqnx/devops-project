@@ -1,5 +1,3 @@
-# Gatus monitors. Everything that decides what is checked lives here, in git.
-# The only value from outside is the ntfy token, substituted from .env at startup.
 storage:
   type: sqlite
   path: /data/data.db
@@ -13,11 +11,12 @@ alerting:
 
 endpoints:
   - name: docs
-    group: stack
+    group: public
     url: "https://docs.vanlook.dev/"
     interval: 60s
     conditions:
       - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
       - "[RESPONSE_TIME] < 2000"
     alerts:
       - type: ntfy
@@ -27,12 +26,13 @@ endpoints:
         description: "docs site unreachable"
 
   - name: ntfy
-    group: stack
+    group: public
     url: "https://ntfy.vanlook.dev/v1/health"
     interval: 60s
     conditions:
       - "[STATUS] == 200"
       - "[BODY].healthy == true"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
     alerts:
       - type: ntfy
         failure-threshold: 3
@@ -41,11 +41,12 @@ endpoints:
         description: "ntfy unhealthy, alerts are lost"
 
   - name: authentik
-    group: stack
+    group: public
     url: "https://auth.vanlook.dev/-/health/live/"
     interval: 60s
     conditions:
       - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
     alerts:
       - type: ntfy
         failure-threshold: 3
@@ -53,3 +54,66 @@ endpoints:
         send-on-resolved: true
         description: "authentik down, protected services unreachable"
 
+  - name: traefik
+    group: public
+    url: "https://traefik.vanlook.dev/"
+    interval: 60s
+    client:
+      ignore-redirect: true
+    conditions:
+      - "[STATUS] == 302"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "traefik dashboard route broken"
+
+  - name: linkwarden
+    group: public
+    url: "https://links.vanlook.dev/"
+    interval: 60s
+    client:
+      ignore-redirect: true
+    conditions:
+      - "[STATUS] == 302"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "linkwarden route broken"
+
+  - name: shoka
+    group: public
+    url: "https://app.vanlook.dev/"
+    interval: 60s
+    client:
+      ignore-redirect: true
+    conditions:
+      - "[STATUS] == 302"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "shoka route broken"
+
+  - name: backrest
+    group: public
+    url: "https://backrest.vanlook.dev/"
+    interval: 60s
+    client:
+      ignore-redirect: true
+    conditions:
+      - "[STATUS] == 302"
+      - "[CERTIFICATE_EXPIRATION] > 72h"
+    alerts:
+      - type: ntfy
+        failure-threshold: 3
+        success-threshold: 2
+        send-on-resolved: true
+        description: "backrest route broken, backups unmonitored"
