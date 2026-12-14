@@ -24,11 +24,12 @@ nav = [
       { "Zensical" = "diensten/zensical.md" },
   ] },
   { "Deployment" = [
-    { "Architectuur" = "architectuur.md" },
-    { "De host inrichten" = "bootstrap.md" },
-    { "Back-ups" = "backup.md" },
-    { "Restore" = "restore.md" },
-  ]}
+      { "Quick start" = "deploy.md" },
+      { "De host inrichten" = "bootstrap.md" },
+      { "Architectuur" = "architectuur.md" },
+      { "Back-ups" = "backup.md" },
+      { "Restore" = "restore.md" },
+  ] },
 ]
 
 # extra_css = ["stylesheets/extra.css"]
@@ -123,6 +124,7 @@ pymdownx.inlinehilite = {}
 pymdownx.keys = {}
 pymdownx.magiclink = {}
 pymdownx.mark = {}
+pymdownx.quotes.callouts = true
 pymdownx.smartsymbols = {}
 # pymdownx.snippets.base_path = "includes"
 pymdownx.superfences.custom_fences = [

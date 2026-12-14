@@ -24,7 +24,7 @@ ik zelf.
 
 ```mermaid
 flowchart TB
-    B(["Browser"]) -->|"HTTPS 443"| CF["Cloudflare DNS<br/>*.vanlook.dev, DNS only"]
+    B(["Browser"]) -->|"HTTPS 443"| CF["Cloudflare DNS<br/>DNS only"]
     CF --> TR["Traefik<br/>TLS, rate limit, security headers"]
     TR -->|"forward-auth"| AU["auth.vanlook.dev<br/>Authentik"]
     TR --> DOCS["docs.vanlook.dev"]
@@ -45,6 +45,7 @@ statuspagina.
 - [Diensten](diensten/index.md): per stack wat er draait en waarom
 - [Architectuur](architectuur.md): netwerken, poorten en wat waar aan hangt
 - [De host inrichten](bootstrap.md): van kale instance naar geharde host
-- [Zensical](diensten/zensical.md): hoe deze site gebouwd wordt en op de server komt
+- [Deployment](deploy.md): van lege instance tot draaiende stack, en hoe CI/CD daar aansluit
+- [Zensical](diensten/zensical.md): hoe deze site gebouwd wordt
 - [Back-ups](backup.md): wat er geback-upt wordt en hoe dat gecontroleerd wordt
 - [Restore](restore.md): terugzetten, met een echt uitgevoerde test

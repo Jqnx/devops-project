@@ -52,63 +52,9 @@ cd stacks/docs && docker compose up -d      # testen zoals het in productie draa
 `zensical serve` volstaat om tekst te schrijven. De Docker-route gebruik ik als ik de
 nginx-config, de 404-pagina of de cacheheaders heb aangeraakt.
 
-### De keten
+### De build in CI
 
-Als ik iets naar `main` push dat `docs/` raakt gaat dit door een CI/CD pipeline.
-In deze workflow wordt de nieuwe image automatisch gedeployed.
-
-```mermaid
-flowchart TB
-    A["push naar main"] --> B["build<br/>zensical + image linux/arm64"]
-    B --> C["push naar GHCR<br/>:sha en :latest"]
-    C --> D["deploy<br/>ssh naar de VPS"]
-    D --> E["TAG=sha in .env<br/>compose pull + up -d"]
-    E --> F{"image bevat de sha?"}
-    F -- nee --> X["job rood<br/>GitHub mailt"]
-    F -- ja --> G["curl docs.vanlook.dev"]
-    G --> H["klaar"]
-```
-
-De laatste twee stappen zijn het verschil tussen "gepusht" en "gedeployed". De job kijkt eerst
-of de container wel de image met die sha draait, en pas daarna of de pagina antwoordt. Faalt
-een van de twee, dan is de run rood en krijg ik een notificatie mail van GitHub.
-
-### Wat je één keer instelt
-
-Op de VPS:
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/github-docs-deploy -C "github-actions@docs" -N ""
-ssh-copy-id -i ~/.ssh/github-docs-deploy.pub -p 2223 deploy@<vps>
-ssh-keyscan -p 2223 <vps> > ~/.ssh/known_hosts.docs
-```
-
-De publieke sleutel komt in `/home/deploy/.ssh/authorized_keys`. De Ansible-taak gebruikt
-`state: present`, dus een volgende `bootstrap.yml`-run laat de sleutel staan. Wil je hem
-declaratief, zet de publieke helft dan in `admin_extra_authorized_keys` in
-`ansible/group_vars/all.yml`.
-
-`deploy` zit via `docker_users` in de docker-groep, dus `docker compose` werkt zonder sudo.
-Daarom gebruik ik hier ook geen root-sleutel.
-
-In GitHub:
-
-| Secret               | Waarde                                                                     |
-| -------------------- | -------------------------------------------------------------------------- |
-| `DEPLOY_HOST`        | publiek IP of hostname van de VPS                                          |
-| `DEPLOY_PORT`        | `2223`                                                                     |
-| `DEPLOY_USER`        | `deploy`                                                                   |
-| `DEPLOY_SSH_KEY`     | inhoud van `~/.ssh/github-docs-deploy` (privé, met de `-----BEGIN`-regels) |
-| `DEPLOY_KNOWN_HOSTS` | inhoud van `~/.ssh/known_hosts.docs`                                       |
-
-`StrictHostKeyChecking=yes` met die known_hosts is belangrijk. Zonder die pin kan alles
-wat zich tussen de runner en de VPS zet de deploy onderscheppen.
-
-### Terugrollen
-
-De vorige versies blijven in GHCR staan, dus terugrollen is één variabele:
-
-```bash
-cd /srv/devops/stacks/docs
-TAG=<oude sha> docker compose up -d
-```
+CI draait `uv run zensical build --clean`, bouwt de image voor `linux/arm64` en pusht die
+naar GHCR als `:sha` en `:latest`. De deploy-job daarna staat beschreven bij
+[Deployment](../deploy.md): die schrijft de sha in `.env`, vervangt de container en
+controleert of de nieuwe versie echt draait.
