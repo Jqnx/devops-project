@@ -10,12 +10,13 @@ Requirements:
 - een domein bij Cloudflare
 - een GitHub-repo met deze code
 - een desktop/laptop met `ansible`, `docker` en `ssh`
+- eigen ssh key
 - een Cloudflare R2-bucket voor de back-ups (de gratis tier volstaat)
 
 ## 1. De instance en de firewall
 
-Maak de instance aan en reserveer een publiek IPv4-adres. Zet in de OCI Security List drie
-poorten open: TCP 22 en 2223 voor SSH, en 80 en 443 voor Traefik.
+Maak de instance aan, voeg je ssh key toe en reserveer een publiek IPv4-adres.
+Zet in de OCI Security List drie poorten open: TCP 22 en 2223 voor SSH, en 80 en 443 voor Traefik.
 Poort 22 sluit je na stap 3.
 
 Noteer het IP-adres. Dat gebruik je in de volgende twee stappen.
@@ -45,7 +46,7 @@ erbij, en in de DNS-zone zie je meteen welke hostnames er bestaan.
 ```bash
 cd ansible
 ansible-galaxy install -r requirements.yml
-$EDITOR inventory/hosts.yml                      # vul ansible_host in
+$EDITOR inventory/hosts.yml                      # vul ansible_host in, vervang ssh_key met je eigen
 ansible-playbook bootstrap.yml -e ansible_port=22
 ```
 
