@@ -9,16 +9,16 @@ ik zelf.
 
 ## Wat er draait
 
-| Dienst | Waar | Functie |
-|---|---|---|
-| Deze pagina | [`docs.vanlook.dev`](https://docs.vanlook.dev) | Toelichting, statisch gebouwd uit Markdown |
-| [Authentik](diensten/authentik.md) | [`auth.vanlook.dev`](https://auth.vanlook.dev) | Single sign-on voor alle andere diensten |
-| [Linkwarden](diensten/linkwarden.md) | [`links.vanlook.dev`](https://links.vanlook.dev) | Bookmarks met archief, eigen PostgreSQL |
-| [Shoka](diensten/shoka.md) | [`app.vanlook.dev`](https://app.vanlook.dev) | Mijn eigen applicatie, Go + SvelteKit, eigen SQLite |
-| [ntfy](diensten/ntfy.md) | [`ntfy.vanlook.dev`](https://ntfy.vanlook.dev) | Meldingen van back-ups en deployments |
-| [Gatus](diensten/gatus.md) | [`status.vanlook.dev`](https://status.vanlook.dev) | Publieke statuspagina, monitors als code |
-| [Backrest](diensten/backrest.md) | [`backrest.vanlook.dev`](https://backrest.vanlook.dev) | Back-ups: scheduler en web-UI op restic |
-| [Traefik](diensten/traefik.md) | [`traefik.vanlook.dev`](https://traefik.vanlook.dev) | Dashboard, achter dezelfde SSO als de rest |
+| Dienst                               | Waar                                                   | Functie                                             |
+| ------------------------------------ | ------------------------------------------------------ | --------------------------------------------------- |
+| [Deze pagina](diensten/zensical.md)  | [`docs.vanlook.dev`](https://docs.vanlook.dev)         | Toelichting, statisch gebouwd uit Markdown          |
+| [Authentik](diensten/authentik.md)   | [`auth.vanlook.dev`](https://auth.vanlook.dev)         | Single sign-on voor alle andere diensten            |
+| [Linkwarden](diensten/linkwarden.md) | [`links.vanlook.dev`](https://links.vanlook.dev)       | Bookmarks met archief, eigen PostgreSQL             |
+| [Shoka](diensten/shoka.md)           | [`app.vanlook.dev`](https://app.vanlook.dev)           | Mijn eigen applicatie, Go + SvelteKit, eigen SQLite |
+| [ntfy](diensten/ntfy.md)             | [`ntfy.vanlook.dev`](https://ntfy.vanlook.dev)         | Meldingen van back-ups en deployments               |
+| [Gatus](diensten/gatus.md)           | [`status.vanlook.dev`](https://status.vanlook.dev)     | Publieke statuspagina, monitors als code            |
+| [Backrest](diensten/backrest.md)     | [`backrest.vanlook.dev`](https://backrest.vanlook.dev) | Back-ups: scheduler en web-UI op restic             |
+| [Traefik](diensten/traefik.md)       | [`traefik.vanlook.dev`](https://traefik.vanlook.dev)   | Dashboard, achter dezelfde SSO als de rest          |
 
 ## Hoe verkeer binnenkomt
 

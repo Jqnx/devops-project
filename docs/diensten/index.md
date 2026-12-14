@@ -12,7 +12,7 @@ dienst, met de config ernaast. Iets aanpassen aan een dienst betekent dus één 
 | [ntfy](ntfy.md)             | [`ntfy.vanlook.dev`](https://ntfy.vanlook.dev)         | Meldingen van back-ups en deployments               | `proxy`                          |
 | [gatus](gatus.md)           | [`status.vanlook.dev`](https://status.vanlook.dev)     | Statuspagina, monitors als code                     | `proxy`                          |
 | [backrest](backrest.md)     | [`backrest.vanlook.dev`](https://backrest.vanlook.dev) | Back-ups: scheduler en web-UI                       | `proxy` + drie externe netwerken |
-| [Zensical](zensical.md)     | [`docs.vanlook.dev`](https://docs.vanlook.dev)         | Deze site: statische build, plus de deploy-pijplijn | `proxy`                          |
+| [zensical](zensical.md)     | [`docs.vanlook.dev`](https://docs.vanlook.dev)         | Deze site: statische build, plus de deploy-pijplijn | `proxy`                          |
 
 ## Twee soorten netwerken
 
