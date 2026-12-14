@@ -4,6 +4,8 @@ Deze quick start zet de hele setup vanaf nul op. De stappen staan in de volgorde
 moet doen. De code en alle configuratie staan in de repository.
 Alleen de waarden die je zelf moet invullen, staan per stack in het `.env.example`-bestand.
 
+In deze uitleg wordt mijn eigen `vanlook.dev` domein gebruikt als voorbeeld. Vervang het met je eigen domeinnaam.
+
 Requirements:
 
 - een Oracle Cloud-account
