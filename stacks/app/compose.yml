@@ -15,7 +15,7 @@ services:
     volumes:
       - shoka-data:/app/data
       - shoka-cache:/cache
-      - ${LIBRARY_PATH:?}:/library:ro
+      - ${LIBRARY_PATH:?}:/library
     healthcheck:
       test:
         [
