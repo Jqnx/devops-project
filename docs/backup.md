@@ -49,16 +49,38 @@ De dump is een `CONDITION_SNAPSHOT_START`-hook met `ON_ERROR_FATAL`. Mislukt de 
 maakt Backrest geen snapshot en gaat de foutmelding uit. Een back-up zonder verse dump is
 erger dan geen back-up, want dan denk je dat je gedekt bent.
 
+## De opslag: Cloudflare R2
+
+R2 is de object storage van Cloudflare en spreekt het S3-protocol. Restic hoeft dus niet te
+weten dat hij bij Cloudflare staat: hij krijgt een endpoint, een bucket en een access key, en
+gebruikt die als elke andere S3-opslag. Ik heb voor R2 gekozen omdat de gratis tier 10 GB opslag
+geeft en er geen kosten zijn voor egress.
+
+De bucket is privé. Restic versleutelt alles client-side voordat er iets naar buiten gaat,
+dus in de bucket staan enkel versleutelde blokken en zonder
+`RESTIC_PASSWORD` kan Cloudflare er niets mee. De repository-URI wordt in `config.json`
+opgebouwd uit de omgeving:
+
+```
+s3:https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}
+```
+
+De vier waarden (`R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`)
+staan in `stacks/backrest/.env` en niet in `config.json`. Daarnaast zet `config.json` zelf
+`AWS_DEFAULT_REGION=auto`, want de R2-endpoint accepteert elke regio maar restic verwacht er
+een. De restic-password en de twee databasewachtwoorden voor de hook staan in diezelfde
+`.env`.
+
 ## Retentie en verificatie
 
-| Instelling | Waarde |
-|---|---|
-| Retentie | 7 daily / 4 weekly / 6 monthly |
-| Off-site | Cloudflare R2, ander account en andere provider dan de Oracle-VM |
-| Prune | zondag 05:00 UTC |
-| Integriteit | zondag 04:00 UTC, `check --read-data-subset=10%` |
-| Meldingen | ntfy-topic `backups`: één bij succes en één met prioriteit `high` bij een fout |
-| Restore | via de Backrest-UI, of met de `restic`-binary in de container |
+| Instelling  | Waarde                                                                         |
+| ----------- | ------------------------------------------------------------------------------ |
+| Retentie    | 7 daily / 4 weekly / 6 monthly                                                 |
+| Off-site    | Cloudflare R2, ander account en andere provider dan de Oracle-VM               |
+| Prune       | zondag 05:00 UTC                                                               |
+| Integriteit | zondag 04:00 UTC, `check --read-data-subset=10%`                               |
+| Meldingen   | ntfy-topic `backups`: één bij succes en één met prioriteit `high` bij een fout |
+| Restore     | via de Backrest-UI, of met de `restic`-binary in de container                  |
 
 Backrest heeft geen ingebouwde waarschuwing voor "de laatste snapshot is te oud". De
 dagelijkse succesmelding vervangt dat: als die uitblijft, is er iets mis.
@@ -71,11 +93,11 @@ niet in de back-up zelf, net als de `.env` van Backrest met de R2-sleutels.
 
 ## Waar het staat
 
-| Onderdeel | Pad |
-|---|---|
-| Stack | `stacks/backrest/`: compose, Dockerfile, `config/config.json` |
-| Meldingen | `scripts/notify.sh` en de curl-hooks in `config.json` |
-| Secrets | `stacks/backrest/.env` (mode 600, nooit in git) |
+| Onderdeel | Pad                                                           |
+| --------- | ------------------------------------------------------------- |
+| Stack     | `stacks/backrest/`: compose, Dockerfile, `config/config.json` |
+| Meldingen | `scripts/notify.sh` en de curl-hooks in `config.json`         |
+| Secrets   | `stacks/backrest/.env` (mode 600, nooit in git)               |
 
 `config/config.json` is bind-gemount, dus het bestand in git is de configuratie die draait.
 De container draait als root, nodig voor `acme.json` met mode 600, en de map heeft een
