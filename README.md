@@ -1,6 +1,6 @@
 # DevOps-project: self-hosted stack op Oracle Cloud
 
-Jan Van Look, GitHub [Jqnx](https://github.com/Jqnx).
+Jan Van Look, GitHub [Jqnx](https://github.com/Jqnx). Repo: https://github.com/Jqnx/devops-project
 
 Documentatie: https://docs.vanlook.dev/. Statuspagina: https://status.vanlook.dev/.
 
