@@ -2,13 +2,6 @@
 
 Twee scenario's. Een restore die je nooit getest hebt, is een aanname en geen back-up.
 
-## Logboek
-
-| Datum | Scenario | Resultaat |
-|---|---|---|
-| _nog in te vullen_ | database + `acme.json` | |
-| _nog in te vullen_ | lockout (ufw/sshd) | |
-
 ## Scenario 1: database terugzetten
 
 Een snapshot bevat drie artefacten onder `db/`: `authentik.sql`, `linkwarden.sql` en
@@ -40,5 +33,5 @@ install -o 1000 -g 1000 /tmp/rst/staging/db/shoka.sqlite /var/lib/docker/volumes
 
 ## Scenario 2: buitengesloten
 
-Zie [De host inrichten](bootstrap.md). Je gaat via de console met *Create local connection*,
+Zie [De host inrichten](bootstrap.md). Je gaat via de console met _Create local connection_,
 en met het recovery-wachtwoord uit `~/.ansible/secrets/`.
