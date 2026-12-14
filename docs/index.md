@@ -20,6 +20,14 @@ ik zelf.
 | [Backrest](diensten/backrest.md)     | [`backrest.vanlook.dev`](https://backrest.vanlook.dev) | Back-ups: scheduler en web-UI op restic             |
 | [Traefik](diensten/traefik.md)       | [`traefik.vanlook.dev`](https://traefik.vanlook.dev)   | Dashboard, achter dezelfde SSO als de rest          |
 
+> [!tip] Demo Accounts
+>
+> **Authentik:** demo:demo
+>
+> **Linkwarden:** demo:linkwardendemo
+>
+> **Shoka:** demo:shokademo
+
 ## Hoe verkeer binnenkomt
 
 ```mermaid
