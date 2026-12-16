@@ -22,7 +22,7 @@ services:
       postgres:
         condition: service_healthy
       meilisearch:
-        condition: service_started
+        condition: service_healthy
     labels:
       - traefik.enable=true
       - traefik.http.routers.linkwarden.rule=Host(`links.vanlook.dev`)
@@ -63,6 +63,12 @@ services:
       - linkwarden-meili:/meili_data
     networks:
       - internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:7700/health | grep -q available"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
     security_opt:
       - no-new-privileges:true
 
